@@ -85,32 +85,32 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#4d6453", "fontStyle": "italic" }
+      "settings": { "foreground": "#435749", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
       "scope": ["keyword", "storage.type", "storage.modifier"],
-      "settings": { "foreground": "#8c4338" }
+      "settings": { "foreground": "#823e34" }
     },
     {
       "name": "Strings",
       "scope": ["string", "string.quoted", "string.template"],
-      "settings": { "foreground": "#2a6943" }
+      "settings": { "foreground": "#255d3c" }
     },
     {
       "name": "Numbers and Constants",
       "scope": ["constant.numeric", "constant.language", "constant.character"],
-      "settings": { "foreground": "#8b5d22" }
+      "settings": { "foreground": "#704b1c" }
     },
     {
       "name": "Functions",
       "scope": ["entity.name.function", "support.function", "meta.function-call"],
-      "settings": { "foreground": "#246273" }
+      "settings": { "foreground": "#215969" }
     },
     {
       "name": "Classes and Types",
       "scope": ["entity.name.type", "entity.name.class", "support.type", "support.class"],
-      "settings": { "foreground": "#634c88" }
+      "settings": { "foreground": "#5d4880" }
     },
     {
       "name": "Variables and Parameters",
@@ -120,12 +120,12 @@
     {
       "name": "Tags and Attributes",
       "scope": ["entity.name.tag", "entity.other.attribute-name"],
-      "settings": { "foreground": "#2b6c55" }
+      "settings": { "foreground": "#255c49" }
     },
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#46604e" }
+      "settings": { "foreground": "#405848" }
     },
     {
       "name": "Markdown Headings",
@@ -140,12 +140,12 @@
     {
       "name": "Markdown Italic",
       "scope": ["markup.italic"],
-      "settings": { "foreground": "#634c88", "fontStyle": "italic" }
+      "settings": { "foreground": "#5d4880", "fontStyle": "italic" }
     },
     {
       "name": "Markdown Code and Links",
       "scope": ["markup.inline.raw", "markup.underline.link"],
-      "settings": { "foreground": "#246273" }
+      "settings": { "foreground": "#215969" }
     }
   ]
 }

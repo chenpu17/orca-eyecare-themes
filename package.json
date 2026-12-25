@@ -1,0 +1,8 @@
+{
+  "name": "orca-eyecare-themes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:changed": "node scripts/check.mjs"
+  }
+}

@@ -27,7 +27,7 @@ export interface EyeCareStateSnapshot {
 declare module 'orca' {
   interface PluginRequests {
     'eyecare.galleryReady': {
-      input?: undefined
+      input: { started: number }
       output: number
     }
     'eyecare.galleryVisible': {

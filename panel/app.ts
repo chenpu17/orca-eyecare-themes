@@ -393,7 +393,9 @@ elBtnDayNight.addEventListener('click', () => {
 
 elBtnEnable.addEventListener('click', async () => {
   await runAction(() => orca.plugin.request('eyecare.enableSwitching'))
-  if (state?.switchingEnabled) elList.querySelector('button')?.focus({ preventScroll: true })
+  if (state?.switchingEnabled) {
+    filterButtons.find((button) => button.dataset.filter === filterMode)?.focus({ preventScroll: true })
+  }
 })
 
 elBtnLang.addEventListener('click', () => {
@@ -423,15 +425,15 @@ orca.plugin.on('eyecare.state', (next) => {
   render()
 })
 
+let themeFrame = 0
 orca.on('theme', () => {
-  if (loadStatus === 'ready') {
-    void syncFromWorker()
-  }
+  cancelAnimationFrame(themeFrame)
+  themeFrame = requestAnimationFrame(() => void syncFromWorker())
 })
 
 // Each desktop page gets a new identity even if Orca reuses the panel session.
 if (orca.shell) {
-  const instance = orca.plugin.request('eyecare.galleryReady').catch(() => null)
+  const instance = orca.plugin.request('eyecare.galleryReady', { started: performance.timeOrigin }).catch(() => null)
   orca.plugin.on('eyecare.probeGallery', async (probe) => {
     const id = await instance
     if (id !== null && document.visibilityState === 'visible') {

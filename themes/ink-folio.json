@@ -85,7 +85,7 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#595957", "fontStyle": "italic" }
+      "settings": { "foreground": "#40403e", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
@@ -95,7 +95,7 @@
     {
       "name": "Strings",
       "scope": ["string", "string.quoted", "string.template"],
-      "settings": { "foreground": "#4d4d4b" }
+      "settings": { "foreground": "#40403e" }
     },
     {
       "name": "Numbers and Constants",
@@ -125,7 +125,7 @@
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#4d4d4b" }
+      "settings": { "foreground": "#40403e" }
     },
     {
       "name": "Markdown Headings",

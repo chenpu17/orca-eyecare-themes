@@ -1,0 +1,43 @@
+name: Verify EyeCare
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: stablyai/orca
+          ref: c1a350d99a4b432f682ab13b661423512e06d585 # v1.4.321
+          path: orca
+          persist-credentials: false
+          sparse-checkout: |
+            resources/plugins/declarative
+            src/shared
+            src/main/plugins/artifacts
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Check manifest, tag and archive with Orca's release hasher
+        run: |
+          npm install --prefix "$GITHUB_WORKSPACE" --ignore-scripts --no-audit --no-fund @oven/bun-linux-x64@1.3.10 zod@4.6.6
+          mkdir archive
+          git -C plugin archive HEAD | tar -x -C archive
+          node_modules/@oven/bun-linux-x64/bin/bun --no-install plugin/scripts/verify-release.mjs
+      - name: Run worker and contrast checks with Orca's test loader
+        working-directory: archive
+        run: node --import ../orca/resources/plugins/declarative/orca-test-register.mjs --test src/worker.test.ts

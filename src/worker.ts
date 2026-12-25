@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Disposable, OrcaWorkerApi } from 'orca/worker'
+import { GallerySession } from './gallery-session.ts'
 import { openGalleryPanel, PANEL_ID } from './open-panel.ts'
 import type { EyeCareStateSnapshot, PanelAppearance } from './protocol.ts'
 import {
@@ -82,6 +83,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   disposables = []
 
   let activeThemeId: string | null = null
+  let fixedMode = false
   let observedRevision: string | null = null
   let observedMode: PanelAppearance['mode'] | null = null
   let previousThemeId: string | null = null
@@ -94,9 +96,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let queueTail: Promise<unknown> = Promise.resolve()
   let galleryFallback = false
   let openInFlight = false
-  let galleryInstance = 0
-  let ownedInstance: number | null = null
-  let openingUntil = 0
+  const gallery = new GallerySession()
+  let galleryError: string | null = null
   let probeId = 0
   let pendingProbe: ((instance: number | null) => void) | undefined
 
@@ -130,7 +131,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     statusBarLanguage,
     canApplyAppearance: canApplyAppearance(),
     switchingEnabled,
-    lastError
+    lastError: [galleryError, lastError].filter(Boolean).join(' ') || null
   })
 
   const broadcastState = (): void => {
@@ -232,6 +233,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         observedRevision = revision
         if (saved.revision === revision) {
           activeThemeId = previousThemeId
+          fixedMode = 'fixedMode' in saved && saved.fixedMode === true
           previousThemeId = null
         }
       }
@@ -240,7 +242,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     }
   }
 
-  const rememberTheme = async (theme: EyeCareThemeMeta, revision: string): Promise<void> => {
+  const rememberTheme = async (theme: EyeCareThemeMeta, revision: string, fixed: boolean): Promise<void> => {
+    fixedMode = fixed
     activeThemeId = theme.id
     previousThemeId = null
     observedMode = theme.mode
@@ -250,17 +253,25 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
     try {
       await orca.storage.set(STORAGE_KEY_SELECTION, {
-        id: theme.id, revision, light: lastLightId, dark: lastDarkId
+        id: theme.id, revision, fixedMode, light: lastLightId, dark: lastDarkId
       })
     } catch (error) {
       lastError = (preferZh() ? '未能保存主题历史。' : 'Could not save theme history. ') + errorMessageOf(error)
     }
   }
 
+  const resetObservation = (revision: string | null): void => {
+    activeThemeId = null
+    previousThemeId = null
+    observedMode = null
+    fixedMode = false
+    observedRevision = revision
+  }
+
   const reconcileExternalAppearance = async (
     panel?: PanelAppearance
-  ): Promise<{ changed: boolean; error?: string }> => {
-    if ((!observedRevision && !panel) || !orca.host.has('appearance.read')) return { changed: false }
+  ): Promise<{ changed: boolean; revision?: string; error?: string }> => {
+    if (!orca.host.has('appearance.read')) return { changed: false }
     let revision: string
     try {
       revision = (await orca.host.call('appearance.read', {})).revision
@@ -270,36 +281,21 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       return { changed: false, error: message }
     }
     const changed = revision !== observedRevision
-    if (changed) {
-      activeThemeId = null
-      previousThemeId = null
-      observedMode = null
-      observedRevision = null
-    }
-    // A theme event can arrive before the renderer paints an apply that is already confirmed.
-    if (!activeThemeId && panel && (panel.mode === 'light' || panel.mode === 'dark')) {
-      const hadPrevious = previousThemeId !== null
-      observedMode = panel.mode
-      observedRevision = revision
-      previousThemeId = null
+    if (changed) resetObservation(revision)
+    // A fixed-mode apply can precede repaint. System mode can change without a new revision.
+    if (!fixedMode && panel && (panel.mode === 'light' || panel.mode === 'dark')) {
       const matched = EYECARE_THEMES.find((theme) =>
         theme.mode === panel.mode && theme.swatches.background === panel.background &&
         theme.swatches.foreground === panel.foreground
       )
-      if (matched) await rememberTheme(matched, revision)
-      return { changed: changed || hadPrevious || !!matched }
+      const selectionChanged = previousThemeId !== null || (matched?.id ?? null) !== activeThemeId
+      observedMode = panel.mode
+      previousThemeId = null
+      if (!matched) activeThemeId = null
+      else if (selectionChanged) await rememberTheme(matched, revision, false)
+      return { changed: changed || selectionChanged, revision }
     }
-    return { changed }
-  }
-
-  const applyAppearanceOnce = async (artifacts: ArtifactPair): Promise<string> => {
-    const { revision } = await orca.host.call('appearance.read', {})
-    const result = await orca.host.call('appearance.apply', {
-      expectedRevision: revision,
-      app: artifacts.app,
-      terminal: artifacts.terminal
-    })
-    return result.revision
+    return { changed, revision }
   }
 
   const switchFailure = async (message: string): Promise<ApplyOutcome> => {
@@ -310,7 +306,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   }
 
   /** Runs inside `enqueue` so concurrent switches always see the latest state. */
-  const applyThemeLocked = async (target: EyeCareThemeMeta): Promise<ApplyOutcome> => {
+  const applyThemeLocked = async (target: EyeCareThemeMeta, revision?: string): Promise<ApplyOutcome> => {
     if (!switchingEnabled) {
       throw new Error(preferZh() ? '请先在画廊中启用一键切换。' : 'Enable switching in the EyeCare gallery first.')
     }
@@ -322,24 +318,23 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     }
 
     try {
-      const artifacts = loadThemeArtifacts(target)
-      let appliedRevision: string
-      try {
-        appliedRevision = await applyAppearanceOnce(artifacts)
-      } catch (error) {
-        if (errorCodeOf(error) === 'conflict') {
-          appliedRevision = await applyAppearanceOnce(artifacts)
-        } else {
-          throw error
-        }
-      }
-
+      const expectedRevision = revision ?? (await orca.host.call('appearance.read', {})).revision
+      const applied = await orca.host.call('appearance.apply', {
+        expectedRevision,
+        ...loadThemeArtifacts(target)
+      })
       lastError = null
-      await rememberTheme(target, appliedRevision)
+      await rememberTheme(target, applied.revision, true)
       await syncStatusBar()
       broadcastState()
       return { ok: true, theme: target, snapshot: buildSnapshot() }
     } catch (error) {
+      if (errorCodeOf(error) === 'conflict') {
+        resetObservation(null)
+        return switchFailure(preferZh()
+          ? '外观设置已更改，本次切换已取消。请核对终端自定义颜色后重新选择主题。'
+          : 'Appearance changed. Switch cancelled. Review custom terminal colors before choosing a theme again.')
+      }
       const rawMessage = errorMessageOf(error)
       const hint =
         /invalid appearance artifact/i.test(rawMessage)
@@ -366,16 +361,16 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   const cycleTheme = (scopeOverride?: CycleScope): Promise<ApplyOutcome> =>
     enqueue(async () => {
-      const { error } = await reconcileExternalAppearance()
+      const { error, revision } = await reconcileExternalAppearance()
       if (error !== undefined) return switchFailure(error)
       const scope = scopeOverride ?? cycleScope
       const next = pickNextTheme(activeThemeId ?? previousThemeId, scope)
-      return applyThemeLocked(next)
+      return applyThemeLocked(next, revision)
     })
 
   const toggleDayNight = (panel?: PanelAppearance): Promise<ApplyOutcome> =>
     enqueue(async () => {
-      const { error } = await reconcileExternalAppearance(panel)
+      const { error, revision } = await reconcileExternalAppearance(panel)
       if (error !== undefined) return switchFailure(error)
       const mode = findThemeById(activeThemeId)?.mode ?? observedMode ?? findThemeById(previousThemeId)?.mode
       if (!mode) {
@@ -384,7 +379,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       }
       const targetId = mode === 'light' ? lastDarkId : lastLightId
       const target = findThemeById(targetId) ?? EYECARE_THEMES[0]!
-      return applyThemeLocked(target)
+      return applyThemeLocked(target, revision)
     })
 
   const formatCommandOutcome = (outcome: ApplyOutcome): string => {
@@ -456,15 +451,13 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   )
 
   disposables.push(
-    orca.panels.handle('eyecare.galleryReady', (_, { panel }) => {
+    orca.panels.handle('eyecare.galleryReady', (input, { panel }) => {
       if (panel.contributionId !== PANEL_ID) return 0
-      galleryInstance++
-      ownedInstance = Date.now() < openingUntil ? galleryInstance : null
-      openingUntil = 0
-      return galleryInstance
+      galleryError = null
+      return gallery.ready(input?.started)
     }),
     orca.panels.handle('eyecare.galleryVisible', ({ instance, probe }, { panel }) => {
-      if (panel.contributionId === PANEL_ID && probe === probeId && instance === galleryInstance) {
+      if (panel.contributionId === PANEL_ID && probe === probeId && instance === gallery.current) {
         pendingProbe?.(instance)
       }
       return null
@@ -491,30 +484,34 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     if (openInFlight) return
     openInFlight = true
     try {
-      const visible = galleryInstance ? await visibleGallery() : null
+      const visible = gallery.current ? await visibleGallery() : null
       if (visible !== null) {
+        if (toggle && orca.host.has('commands.run')) {
+          try {
+            await gallery.hideIfOwned(visible, () =>
+              orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+            )
+            galleryError = null
+          } catch (error) {
+            orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
+            if (visible !== gallery.current) return
+            galleryError = preferZh()
+              ? '收起画廊失败。请再次点击 EyeCare 按钮，或手动收起右侧栏。'
+              : 'Could not hide the gallery. Click EyeCare again or collapse the sidebar manually.'
+            broadcastState()
+            return galleryError
+          }
+        }
         if (galleryFallback) {
           galleryFallback = false
           await syncStatusBar()
         }
-        if (toggle && visible === ownedInstance && orca.host.has('commands.run')) {
-          try {
-            await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
-          } catch (error) {
-            orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
-          } finally {
-            ownedInstance = null
-          }
-        }
         return
       }
 
-      ownedInstance = null
-      await openGalleryPanel(() => { openingUntil = Date.now() + 8_000 })
-      if (openingUntil) openingUntil = Date.now() + 5_000
+      // A timeout does not prove the old page was closed. Reopening it can be a no-op.
+      await gallery.open(openGalleryPanel)
     } catch (error) {
-      ownedInstance = null
-      openingUntil = 0
       orca.log(`EyeCare gallery command failed: ${errorMessageOf(error)}`)
       galleryFallback = true
       await syncStatusBar()

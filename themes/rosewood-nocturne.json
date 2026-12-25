@@ -85,12 +85,12 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#ab9aac", "fontStyle": "italic" }
+      "settings": { "foreground": "#c0b3c0", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
       "scope": ["keyword", "storage.type", "storage.modifier"],
-      "settings": { "foreground": "#c7a8e7" }
+      "settings": { "foreground": "#c9abe8" }
     },
     {
       "name": "Strings",
@@ -100,7 +100,7 @@
     {
       "name": "Numbers and Constants",
       "scope": ["constant.numeric", "constant.language", "constant.character"],
-      "settings": { "foreground": "#ed9e99" }
+      "settings": { "foreground": "#eea49f" }
     },
     {
       "name": "Functions",
@@ -125,7 +125,7 @@
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#bfaebd" }
+      "settings": { "foreground": "#c3b2c1" }
     },
     {
       "name": "Markdown Headings",
@@ -140,7 +140,7 @@
     {
       "name": "Markdown Italic",
       "scope": ["markup.italic"],
-      "settings": { "foreground": "#c7a8e7", "fontStyle": "italic" }
+      "settings": { "foreground": "#c9abe8", "fontStyle": "italic" }
     },
     {
       "name": "Markdown Code and Links",

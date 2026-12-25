@@ -85,7 +85,7 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#a2a29a", "fontStyle": "italic" }
+      "settings": { "foreground": "#b8b8af", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
@@ -125,7 +125,7 @@
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#adada5" }
+      "settings": { "foreground": "#b8b8af" }
     },
     {
       "name": "Markdown Headings",

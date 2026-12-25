@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { assert, hostError, mockHost, mountWorker, test } from 'orca/testing'
+import { GallerySession } from './gallery-session.ts'
 import { EYECARE_THEMES } from './themes-catalog.ts'
 import * as worker from './worker.ts'
 
@@ -115,17 +116,22 @@ test('theme pairs preserve readability of UI text, syntax and chromatic ANSI for
       )
     }
 
-    const editorSurface = app.tokens['--editor-surface']!
+    const surfaces = [
+      '--editor-surface', '--editor-selection', '--accent',
+      '--diff-added-background', '--diff-added-emphasis',
+      '--diff-removed-background', '--diff-removed-emphasis'
+    ]
     for (const rule of app.tokenColors) {
       const fg = rule.settings.foreground
       if (!fg) continue
-      const ratio = contrastRatio(editorSurface, fg)
-      const isComment = rule.name === 'Comments'
-      const min = isComment ? 4.8 : 4.5
-      assert.ok(
-        ratio >= min,
-        `${meta.id}: syntax ${rule.name ?? 'token'}(${fg}) on ${editorSurface} = ${ratio.toFixed(2)} < ${min}`
-      )
+      for (const key of surfaces) {
+        const ratio = contrastRatio(app.tokens[key]!, fg)
+        const min = key === '--editor-surface' && rule.name === 'Comments' ? 5 : 4.5
+        assert.ok(
+          ratio >= min,
+          `${meta.id}: syntax ${rule.name ?? 'token'}(${fg}) on ${key} = ${ratio.toFixed(2)} < ${min}`
+        )
+      }
     }
 
     const termBg = terminal.terminal.background!
@@ -255,40 +261,41 @@ test('external appearance change clears the active theme but preserves day/night
   }
 })
 
-test('a failed conditional write retries once after reading a fresh revision', async () => {
-  let attempts = 0
-  let rev = 1
-
+test('a switch never overwrites terminal colors saved after target selection', async () => {
+  const selection = { id: 'ink-night', revision: revHex(1), dark: 'ink-night', light: 'ink-folio' }
+  let revision = selection.revision
+  let cursor: string | undefined
+  let editing = false
   const host = mockHost({
-    storage: { switchingEnabled: true },
+    settings: { statusBarLanguage: 'en' },
+    storage: { switchingEnabled: true, selection },
     results: {
-      'appearance.read': () => ({ revision: revHex(rev) }),
-      'appearance.apply': (params: unknown) => {
-        attempts += 1
-        if (attempts === 1) {
-          rev += 1
-          throw hostError('conflict', 'appearance changed')
+      'appearance.read': () => {
+        const snapshot = { revision }
+        if (editing) {
+          cursor = '#223344'
+          revision = revHex(2)
         }
-        const app = JSON.parse((params as { app: string }).app) as { base: 'light' | 'dark' }
-        rev += 1
-        return {
-          revision: revHex(rev),
-          themeId: `plugin:local.eyecare-themes/runtime-${app.base}`,
-          mode: app.base,
-          delivery: 'published'
-        }
+        return snapshot
       },
-      'statusBar.update': () => ({ ok: true })
+      'appearance.apply': ({ expectedRevision }: { expectedRevision: string }) => {
+        if (expectedRevision !== revision) throw hostError('conflict', 'appearance changed')
+        cursor = undefined
+        return { revision: revHex(3), mode: 'light', delivery: 'published',
+          themeId: 'plugin:local.eyecare-themes/runtime-light' }
+      },
+      'statusBar.update': { ok: true }
     }
   })
-
   const mounted = await mountWorker(worker, { host })
   try {
-    const state = await mounted.request('eyecare.applyTheme', { themeId: 'slate-calm' })
-    assert.equal(attempts, 2)
-    assert.equal(state.activeThemeId, 'slate-calm')
-    assert.equal(state.lastError, null)
-    assert.deepEqual(mounted.refusals, [])
+    editing = true
+    const state = await mounted.request('eyecare.cycleTheme', {})
+    assert.equal(cursor, '#223344')
+    assert.equal(state.activeThemeId, null)
+    assert.equal(state.lastLightId, 'ink-folio')
+    assert.equal(state.lastDarkId, 'ink-night')
+    assert.match(state.lastError ?? '', /cancelled/)
   } finally {
     await mounted.deactivate()
   }
@@ -355,7 +362,7 @@ test('manual selections survive a worker restart and a day/night round trip', as
       mode: 'light', background: '#ddddd7', foreground: '#242423'
     })
     assert.equal(day.lastLightId, 'ink-folio')
-    rev++
+    // Following the OS can change the rendered mode with no saved settings change.
     const night = await mounted.request('eyecare.getState', {
       mode: 'dark', background: '#242422', foreground: '#cfcfc6'
     })
@@ -367,7 +374,19 @@ test('manual selections survive a worker restart and a day/night round trip', as
   try {
     assert.equal((await mounted.request('eyecare.getState')).activeThemeId, 'ink-night')
     assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'ink-folio')
+    const oldFrame = { mode: 'dark', background: '#242422', foreground: '#cfcfc6' } as const
+    assert.equal((await mounted.request('eyecare.getState', oldFrame)).activeThemeId, 'ink-folio')
     assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'ink-night')
+    rev++
+    await mounted.request('eyecare.getState', oldFrame)
+    const repainted = await mounted.request('eyecare.getState', {
+      mode: 'light', background: '#ddddd7', foreground: '#242423'
+    })
+    assert.equal(repainted.activeThemeId, 'ink-folio')
+    const custom = await mounted.request('eyecare.getState', {
+      mode: 'light', background: '#ffffff', foreground: '#000000'
+    })
+    assert.equal(custom.activeThemeId, null)
   } finally {
     await mounted.deactivate()
   }
@@ -413,8 +432,8 @@ test('a manually opened gallery answers the visibility probe without collapsing 
   })
   const mounted = await mountWorker(worker, { host })
   try {
-    assert.equal(await mounted.request('eyecare.galleryReady', undefined, { panel: 'other' }), 0)
-    const instance = await mounted.request('eyecare.galleryReady', undefined, { panel: 'gallery' })
+    assert.equal(await mounted.request('eyecare.galleryReady', { started: Date.now() }, { panel: 'other' }), 0)
+    const instance = await mounted.request('eyecare.galleryReady', { started: Date.now() }, { panel: 'gallery' })
     assert.equal(instance, 1)
 
     const openPromise = mounted.command('open-gallery')
@@ -433,4 +452,31 @@ test('a manually opened gallery answers the visibility probe without collapsing 
   } finally {
     await mounted.deactivate()
   }
+})
+
+test('gallery ownership survives a failed hide but ends on success or a new navigation', async () => {
+  const gallery = new GallerySession()
+  let started = 0
+  await gallery.open(async (begin) => {
+    begin()
+    started = Date.now()
+  })
+  const page = gallery.ready(started)
+  await assert.rejects(() => gallery.hideIfOwned(page, async () => { throw new Error('busy') }), /busy/)
+  await gallery.open(async (begin) => begin())
+  let hidden = false
+  await gallery.hideIfOwned(page, async () => { hidden = true })
+  assert.equal(hidden, true)
+  const unexpected = async () => { throw new Error('unexpected sidebar toggle') }
+  await gallery.hideIfOwned(page, unexpected)
+  const manual = gallery.ready(Date.now() + 1)
+  await gallery.hideIfOwned(manual, unexpected)
+  await gallery.open(async (begin) => {
+    begin()
+    gallery.ready(Date.now())
+  })
+  const previous = gallery.current
+  const next = gallery.ready(Date.now())
+  await gallery.hideIfOwned(previous, unexpected)
+  await gallery.hideIfOwned(next, unexpected)
 })

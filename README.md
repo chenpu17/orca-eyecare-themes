@@ -8,6 +8,20 @@ Ten soft-contrast presets for Orca 1.4.284 or newer. Each includes app, editor a
 
 ![汀兰瓷与紫檀夜的编辑器和终端配色示意图](preview/porcelain-rosewood.png)
 
+## Install and update / 安装与更新
+
+With Orca running, install the latest tagged version from GitHub. On Linux, use `orca-ide` in place of `orca`.
+
+启动 Orca 后，在终端执行安装命令。Linux 用户请将命令开头的 `orca` 换成 `orca-ide`。
+
+```bash
+orca plugin install https://github.com/chenpu17/orca-eyecare-themes
+```
+
+If Orca returns `approval_required`, review the repository, commit and [permissions](#permissions). Only proceed if you trust the code. Rerun the command with `--approve` and the exact fingerprint Orca returned. To update a GitHub install, run `orca plugin update chenpu17.eyecare-themes`.
+
+如提示 `approval_required`，请先核对仓库、提交与下方四项权限。确认信任后，在原命令后追加 `--approve` 和本次返回的授权指纹。通过 GitHub 安装的用户可运行 `orca plugin update chenpu17.eyecare-themes` 更新。**首次切换前请备份终端自定义颜色。**
+
 ## Included Presets (10 Themes)
 
 ### Daytime / Light (低饱和浅色)
@@ -48,6 +62,10 @@ Open **EyeCare** in the sidebar, review the changes and choose **Enable switchin
 
 点击状态栏的图层按钮打开画廊，再点一次可收起这次打开的画廊。切到文件树后再点会重新打开画廊。从右侧栏手动打开的画廊请用侧栏的折叠按钮收起。
 
+If hiding fails, click EyeCare again to check the page and retry. When the origin or visibility of the page is uncertain, use the sidebar’s collapse button.
+
+收起失败后可以再点 EyeCare 重试。插件只会收起在打开命令执行期间开始加载、并且仍能确认可见的画廊。如果页面加载较晚而无法确认来源，请手动折叠侧栏。
+
 画廊底部的「在 GitHub 上点星」会打开项目主页。登录 GitHub 后，点击仓库右上角的 **Star** 即可。无法打开浏览器时，可复制画廊显示的仓库地址。
 
 ## What changes
@@ -55,6 +73,10 @@ Open **EyeCare** in the sidebar, review the changes and choose **Enable switchin
 Orca sets a fixed light or dark mode, selects the app, editor and terminal palette, enables separate light terminal colors and clears custom terminal colors for that mode. Save custom values before switching. You can select your old themes in Settings → Appearance, but you must re-enter cleared overrides manually.
 
 切换会停止跟随系统，启用独立浅色终端并清除对应模式的终端自定义颜色。请先记录自定义值。重新选择原主题不会还原这些值。
+
+A conflicting appearance edit cancels the switch. Review any new terminal colors before choosing a preset again. With the gallery open, changes in system light/dark mode refresh the detected palette.
+
+切换过程中如有其他外观设置更新，本次操作会取消。请核对并备份新设置后再选择主题。跟随系统切换明暗时，已打开的画廊会根据新画面重新识别配色。
 
 The worker checks the appearance revision every five seconds while tracking a selection. After an Orca restart, a new revision cannot identify the active theme. “Last” labels the last known preset and guides cycling and Day/Night until the gallery reads the displayed mode and app colors. Color matching identifies the app palette only. If the mode is unknown after an external change, open the gallery before toggling.
 
@@ -69,7 +91,11 @@ This is a trusted Node worker. Opening the gallery from a command uses the local
 - `settings:own` — Read and update EyeCare's own settings (`cycleScope`, `statusBarLanguage`)
 - `storage:own` — Persist the recognized palette, appearance revision, day/night history and UI preferences
 
+插件以当前用户身份运行 Node 代码。四项权限分别用于执行内置的右侧栏折叠命令（`workspace:write` 也允许其他工作区操作）、同步外观、管理插件设置和保存主题历史。安装授权与画廊中的「启用一键切换」相互独立。
+
 ## Development
+
+With Node.js 24, pnpm and the Orca CLI, run `pnpm check:changed` on a clean release commit to validate, test, check and print the release entry. Individual commands are available during development.
 
 ```bash
 orca plugin validate . --json

@@ -85,12 +85,12 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#96a597", "fontStyle": "italic" }
+      "settings": { "foreground": "#b2bdb2", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
       "scope": ["keyword", "storage.type", "storage.modifier"],
-      "settings": { "foreground": "#d98982" }
+      "settings": { "foreground": "#e4aca7" }
     },
     {
       "name": "Strings",
@@ -105,12 +105,12 @@
     {
       "name": "Functions",
       "scope": ["entity.name.function", "support.function", "meta.function-call"],
-      "settings": { "foreground": "#7fb8b2" }
+      "settings": { "foreground": "#92c3bd" }
     },
     {
       "name": "Classes and Types",
       "scope": ["entity.name.type", "entity.name.class", "support.type", "support.class"],
-      "settings": { "foreground": "#c29ec2" }
+      "settings": { "foreground": "#ceb1ce" }
     },
     {
       "name": "Variables and Parameters",
@@ -120,12 +120,12 @@
     {
       "name": "Tags and Attributes",
       "scope": ["entity.name.tag", "entity.other.attribute-name"],
-      "settings": { "foreground": "#95c294" }
+      "settings": { "foreground": "#99c598" }
     },
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#aeb8ab" }
+      "settings": { "foreground": "#b3bdb0" }
     },
     {
       "name": "Markdown Headings",
@@ -140,12 +140,12 @@
     {
       "name": "Markdown Italic",
       "scope": ["markup.italic"],
-      "settings": { "foreground": "#c29ec2", "fontStyle": "italic" }
+      "settings": { "foreground": "#ceb1ce", "fontStyle": "italic" }
     },
     {
       "name": "Markdown Code and Links",
       "scope": ["markup.inline.raw", "markup.underline.link"],
-      "settings": { "foreground": "#7fb8b2" }
+      "settings": { "foreground": "#92c3bd" }
     }
   ]
 }

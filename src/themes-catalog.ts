@@ -52,9 +52,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#1e3024',
       muted: '#3f5747',
       primary: '#2f6f4e',
-      keyword: '#8c4338',
-      string: '#2a6943',
-      func: '#246273',
+      keyword: '#823e34',
+      string: '#255d3c',
+      func: '#215969',
       terminal: ['#9e433c', '#2b6f47', '#8d6122', '#276274', '#694e8c', '#256e67']
     }
   },
@@ -78,9 +78,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#2e261e',
       muted: '#594b3c',
       primary: '#8c5327',
-      keyword: '#964234',
-      string: '#366c49',
-      func: '#2e5f76',
+      keyword: '#8b3d30',
+      string: '#2f5e40',
+      func: '#2c5a70',
       terminal: ['#9c4338', '#366d48', '#8e581e', '#2f6077', '#6f4e80', '#2e6d68']
     }
   },
@@ -104,9 +104,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#242a2e',
       muted: '#4d565c',
       primary: '#3a627a',
-      keyword: '#8d4347',
-      string: '#2d6a4f',
-      func: '#2f5974',
+      keyword: '#833e42',
+      string: '#285d46',
+      func: '#2f5873',
       terminal: ['#9a4547', '#2e6c4e', '#8a5e25', '#2f5a75', '#665187', '#2c6d75']
     }
   },
@@ -130,8 +130,8 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#203742',
       muted: '#3d5865',
       primary: '#225972',
-      keyword: '#983d31',
-      string: '#146356',
+      keyword: '#8a372d',
+      string: '#135c50',
       func: '#244f89',
       terminal: ['#983d31', '#186353', '#80501b', '#294f83', '#694980', '#16636b']
     }
@@ -157,7 +157,7 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       muted: '#4d4d4b',
       primary: '#323231',
       keyword: '#171716',
-      string: '#4d4d4b',
+      string: '#40403e',
       func: '#323231',
       terminal: ['#242423', '#4d4d4b', '#60605e', '#323231', '#40403e', '#595957']
     }
@@ -182,9 +182,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#d9d6c5',
       muted: '#a5afa3',
       primary: '#8fb88a',
-      keyword: '#d98982',
+      keyword: '#e4aca7',
       string: '#a2c48c',
-      func: '#7fb8b2',
+      func: '#92c3bd',
       terminal: ['#d4857e', '#97be87', '#d2b073', '#7fb3b5', '#bc99bc', '#7db8a4']
     }
   },
@@ -208,9 +208,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#e2d5c5',
       muted: '#b3a393',
       primary: '#d49a62',
-      keyword: '#d98577',
+      keyword: '#e2a499',
       string: '#a8c18c',
-      func: '#84b6b2',
+      func: '#8dbcb8',
       terminal: ['#d48073', '#a1bc87', '#d7a569', '#80b1b0', '#c39ab3', '#84b6a3']
     }
   },
@@ -234,9 +234,9 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#d5dce4',
       muted: '#9eabba',
       primary: '#7eaac9',
-      keyword: '#d48d98',
+      keyword: '#dda6ae',
       string: '#8ec0a4',
-      func: '#84b5d6',
+      func: '#8cbad9',
       terminal: ['#d28791', '#89bc9f', '#d1b27d', '#80b0d1', '#b49dcb', '#7fb6bd']
     }
   },
@@ -260,7 +260,7 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       foreground: '#e5d7ce',
       muted: '#b8a7b9',
       primary: '#e6b47f',
-      keyword: '#c7a8e7',
+      keyword: '#c9abe8',
       string: '#9dceb6',
       func: '#e9b985',
       terminal: ['#e39294', '#98c4aa', '#e0b379', '#93b7d9', '#c4a1dc', '#84c1c1']

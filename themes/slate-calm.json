@@ -85,12 +85,12 @@
     {
       "name": "Comments",
       "scope": ["comment", "punctuation.definition.comment"],
-      "settings": { "foreground": "#8d9dae", "fontStyle": "italic" }
+      "settings": { "foreground": "#aab6c2", "fontStyle": "italic" }
     },
     {
       "name": "Keywords and Storage",
       "scope": ["keyword", "storage.type", "storage.modifier"],
-      "settings": { "foreground": "#d48d98" }
+      "settings": { "foreground": "#dda6ae" }
     },
     {
       "name": "Strings",
@@ -105,12 +105,12 @@
     {
       "name": "Functions",
       "scope": ["entity.name.function", "support.function", "meta.function-call"],
-      "settings": { "foreground": "#84b5d6" }
+      "settings": { "foreground": "#8cbad9" }
     },
     {
       "name": "Classes and Types",
       "scope": ["entity.name.type", "entity.name.class", "support.type", "support.class"],
-      "settings": { "foreground": "#b8a1cf" }
+      "settings": { "foreground": "#c1acd5" }
     },
     {
       "name": "Variables and Parameters",
@@ -120,17 +120,17 @@
     {
       "name": "Tags and Attributes",
       "scope": ["entity.name.tag", "entity.other.attribute-name"],
-      "settings": { "foreground": "#84bbc0" }
+      "settings": { "foreground": "#89bec2" }
     },
     {
       "name": "Operators and Punctuation",
       "scope": ["keyword.operator", "punctuation"],
-      "settings": { "foreground": "#a4b2c1" }
+      "settings": { "foreground": "#a8b6c4" }
     },
     {
       "name": "Markdown Headings",
       "scope": ["markup.heading", "entity.name.section"],
-      "settings": { "foreground": "#84b5d6", "fontStyle": "bold" }
+      "settings": { "foreground": "#8cbad9", "fontStyle": "bold" }
     },
     {
       "name": "Markdown Bold",
@@ -140,12 +140,12 @@
     {
       "name": "Markdown Italic",
       "scope": ["markup.italic"],
-      "settings": { "foreground": "#b8a1cf", "fontStyle": "italic" }
+      "settings": { "foreground": "#c1acd5", "fontStyle": "italic" }
     },
     {
       "name": "Markdown Code and Links",
       "scope": ["markup.inline.raw", "markup.underline.link"],
-      "settings": { "foreground": "#84bbc0" }
+      "settings": { "foreground": "#89bec2" }
     }
   ]
 }
