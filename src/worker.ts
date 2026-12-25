@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Disposable, OrcaWorkerApi } from 'orca/worker'
-import { openGalleryPanel } from './open-panel.ts'
+import { openGalleryPanel, PANEL_ID } from './open-panel.ts'
 import type { EyeCareStateSnapshot, PanelAppearance } from './protocol.ts'
 import {
   EYECARE_THEMES,
@@ -92,8 +92,13 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let switchingEnabled = false
   let lastError: string | null = null
   let queueTail: Promise<unknown> = Promise.resolve()
-  let openInFlight = false
   let galleryFallback = false
+  let openInFlight = false
+  let galleryInstance = 0
+  let ownedInstance: number | null = null
+  let openingUntil = 0
+  let probeId = 0
+  let pendingProbe: ((instance: number | null) => void) | undefined
 
   const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
     const next = queueTail.then(task, task)
@@ -161,8 +166,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       ? (zh ? '右侧栏 → EyeCare' : 'Right sidebar → EyeCare')
       : (zh ? '护眼主题' : 'EyeCare')
     const galleryTooltip = galleryFallback ? galleryHint() : zh
-      ? 'EyeCare：点击打开侧边栏护眼主题画廊'
-      : 'EyeCare: Click to open the Theme Gallery sidebar'
+      ? '打开护眼主题画廊，再点一次收起由此打开的画廊'
+      : 'Open EyeCare. Click again to hide a gallery opened here.'
 
     try {
       await Promise.all([
@@ -450,13 +455,58 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     )
   )
 
-  const openGallery = async (): Promise<string | undefined> => {
+  disposables.push(
+    orca.panels.handle('eyecare.galleryReady', (_, { panel }) => {
+      if (panel.contributionId !== PANEL_ID) return 0
+      galleryInstance++
+      ownedInstance = Date.now() < openingUntil ? galleryInstance : null
+      openingUntil = 0
+      return galleryInstance
+    }),
+    orca.panels.handle('eyecare.galleryVisible', ({ instance, probe }, { panel }) => {
+      if (panel.contributionId === PANEL_ID && probe === probeId && instance === galleryInstance) {
+        pendingProbe?.(instance)
+      }
+      return null
+    }),
+    { dispose: () => pendingProbe?.(null) }
+  )
+
+  // A closed tab can keep its session ID. Only the mounted page can answer a fresh probe.
+  const visibleGallery = (): Promise<number | null> => new Promise((resolve) => {
+    const timer = setTimeout(() => pendingProbe?.(null), 250)
+    pendingProbe = (instance) => {
+      clearTimeout(timer)
+      pendingProbe = undefined
+      resolve(instance)
+    }
+    try {
+      orca.panels.post('eyecare.probeGallery', ++probeId)
+    } catch {
+      pendingProbe(null)
+    }
+  })
+
+  const openGallery = async (toggle = false): Promise<string | undefined> => {
     if (openInFlight) return
     openInFlight = true
     try {
-      await openGalleryPanel()
+      const visible = galleryInstance ? await visibleGallery() : null
+      if (visible !== null) {
+        if (toggle && visible === ownedInstance && orca.host.has('commands.run')) {
+          await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+          ownedInstance = null
+        }
+        return
+      }
+
+      ownedInstance = null
+      await openGalleryPanel(() => { openingUntil = Date.now() + 8_000 })
+      if (openingUntil) openingUntil = Date.now() + 2_000
     } catch (error) {
-      orca.log(`Could not open EyeCare gallery: ${errorMessageOf(error)}`)
+      ownedInstance = null
+      openingUntil = 0
+      orca.log(`EyeCare gallery command failed: ${errorMessageOf(error)}`)
       galleryFallback = true
       await syncStatusBar()
       return galleryHint()
@@ -474,7 +524,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   disposables.push(
     orca.commands.register('cycle-theme', () => runSwitch(cycleTheme)),
     orca.commands.register('toggle-day-night', () => runSwitch(toggleDayNight)),
-    orca.commands.register('open-gallery', openGallery)
+    orca.commands.register('open-gallery', () => openGallery(true))
   )
   for (const theme of EYECARE_THEMES) {
     disposables.push(

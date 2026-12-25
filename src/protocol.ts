@@ -26,6 +26,14 @@ export interface EyeCareStateSnapshot {
 
 declare module 'orca' {
   interface PluginRequests {
+    'eyecare.galleryReady': {
+      input?: undefined
+      output: number
+    }
+    'eyecare.galleryVisible': {
+      input: { instance: number; probe: number }
+      output: null
+    }
     'eyecare.getState': {
       input: PanelAppearance | undefined
       output: EyeCareStateSnapshot
@@ -53,6 +61,7 @@ declare module 'orca' {
   }
 
   interface PluginPanelEvents {
+    'eyecare.probeGallery': number
     'eyecare.state': EyeCareStateSnapshot
   }
 }

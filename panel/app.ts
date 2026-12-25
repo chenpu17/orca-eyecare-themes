@@ -428,6 +428,17 @@ orca.on('theme', () => {
   }
 })
 
+// Each desktop page gets a new identity even if Orca reuses the panel session.
+if (orca.shell) {
+  const instance = orca.plugin.request('eyecare.galleryReady').catch(() => null)
+  orca.plugin.on('eyecare.probeGallery', async (probe) => {
+    const id = await instance
+    if (id !== null && document.visibilityState === 'visible') {
+      await orca.plugin.request('eyecare.galleryVisible', { instance: id, probe }).catch(() => undefined)
+    }
+  })
+}
+
 async function init(): Promise<void> {
   try {
     const savedLang = await orca.storage.get('panelLang')

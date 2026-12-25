@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "eyecare-themes",
   "name": "EyeCare Themes",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Ten presets including E-Ink Folio and E-Ink Night (5 light, 5 dark) for Orca, with matching editor and terminal palettes, optional file icons, a theme gallery and status bar controls.",
   "license": "MIT",
   "author": {
@@ -168,7 +168,7 @@
       },
       {
         "id": "open-gallery",
-        "title": "EyeCare: Open Theme Gallery Sidebar"
+        "title": "EyeCare: Open or Hide Theme Gallery"
       },
       {
         "id": "toggle-day-night",
@@ -227,7 +227,7 @@
         "id": "open-gallery",
         "icon": "layers",
         "text": "EyeCare",
-        "tooltip": "EyeCare: Click to open Theme Gallery sidebar",
+        "tooltip": "Open or hide the EyeCare gallery",
         "command": "open-gallery"
       }
     ],
@@ -267,6 +267,9 @@
     },
     {
       "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:write"
     }
   ]
 }

@@ -43,10 +43,10 @@ Open **EyeCare** in the sidebar, review the changes and choose **Enable switchin
 
 首次使用或从旧版本升级时，先在画廊点击「启用一键切换」。确认只保存选择，随后点击卡片、状态栏轮换按钮或主题命令才会切换。画廊的浅色、暗色筛选独立于状态栏轮换范围。
 
-- The refresh button cycles through all, light or dark presets. The layers button opens the gallery. To hide it, use Orca’s right sidebar toggle.
+- The refresh button cycles through all, light or dark presets. The layers button opens the desktop gallery. Click again to hide that same gallery. Opening it manually leaves it under your control.
 - Day/Night recalls the last light and dark presets you used, including palettes identified when the gallery opens. The gallery also supports keyboard navigation with Tab and Enter.
 
-点击状态栏的图层按钮打开画廊，点击右侧栏的折叠按钮收起。
+点击状态栏的图层按钮打开画廊，再点一次可收起这次打开的画廊。切到文件树后再点会重新打开画廊。从右侧栏手动打开的画廊请用侧栏的折叠按钮收起。
 
 画廊底部的「在 GitHub 上点星」会打开项目主页。登录 GitHub 后，点击仓库右上角的 **Star** 即可。无法打开浏览器时，可复制画廊显示的仓库地址。
 
@@ -64,6 +64,7 @@ The worker checks the appearance revision every five seconds while tracking a se
 
 This is a trusted Node worker. Opening the gallery from a command uses the local Orca CLI. The sidebar entry also works without the CLI.
 
+- `workspace:write` — Run Orca’s built-in right sidebar toggle only after the gallery opened by EyeCare answers a visibility check. Orca groups this command with broader workspace permissions.
 - `appearance:write` — Publish and select synchronized app, editor, and terminal themes
 - `settings:own` — Read and update EyeCare's own settings (`cycleScope`, `statusBarLanguage`)
 - `storage:own` — Persist the recognized palette, appearance revision, day/night history and UI preferences

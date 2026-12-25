@@ -26,7 +26,7 @@ type PluginListItem = {
   isDev?: boolean
 }
 
-export async function openGalleryPanel(): Promise<void> {
+export async function openGalleryPanel(beforeOpen: () => void): Promise<void> {
   let workerFile: string | null = null
   try {
     workerFile = fileURLToPath(import.meta.url)
@@ -64,6 +64,7 @@ export async function openGalleryPanel(): Promise<void> {
     throw new Error('Could not resolve plugin key for EyeCare Themes')
   }
 
+  beforeOpen()
   const openRes = await runOrcaCli(['plugin', 'open', key, '--panel', PANEL_ID, '--json'], {
     timeoutMs: 8_000
   })
