@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EyeCare Themes</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="panel-title" class="topbar-title">EyeCare</h1>
+          <span id="preset-count" class="count-pill" aria-live="polite">—</span>
+        </div>
+        <div class="topbar-actions">
+          <button
+            id="btn-day-night"
+            type="button"
+            class="icon-btn"
+            title="Toggle Day / Night preset"
+            aria-label="Toggle Day / Night preset"
+            disabled
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.2" />
+              <path d="M8 1.6v1.4M8 13v1.4M1.6 8H3M13 8h1.4M3.5 3.5l1 1M11.5 11.5l1 1M12.5 3.5l-1 1M4.5 11.5l-1 1" />
+            </svg>
+          </button>
+          <button
+            id="btn-cycle"
+            type="button"
+            class="icon-btn"
+            title="Switch to next theme"
+            aria-label="Switch to next theme"
+            disabled
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6" />
+              <path d="M13.5 2.75v2.75h-2.75" />
+            </svg>
+          </button>
+          <button
+            id="btn-lang"
+            type="button"
+            class="lang-btn"
+            title="Switch language"
+            aria-label="Switch language"
+          >
+            中
+          </button>
+        </div>
+      </header>
+
+      <section class="controls" aria-label="Theme filters">
+        <div class="segmented" role="group" aria-label="Filter themes by mode">
+          <button id="filter-all" type="button" class="seg-btn" data-filter="all" data-active="true" aria-pressed="true">All</button>
+          <button id="filter-light" type="button" class="seg-btn" data-filter="light" data-active="false" aria-pressed="false">Light</button>
+          <button id="filter-dark" type="button" class="seg-btn" data-filter="dark" data-active="false" aria-pressed="false">Dark</button>
+        </div>
+
+        <div class="scope-row">
+          <span id="scope-label" class="scope-label">Status bar cycle</span>
+          <div class="scope-pills" role="group" aria-label="Status bar cycle scope">
+            <button type="button" class="scope-pill" data-scope="all" data-active="true" disabled>All</button>
+            <button type="button" class="scope-pill" data-scope="light" data-active="false" disabled>Light</button>
+            <button type="button" class="scope-pill" data-scope="dark" data-active="false" disabled>Dark</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="status-banner" class="status-banner" role="alert" hidden></div>
+
+      <section id="overwrite-notice" class="notice-card" aria-label="Appearance change notice" hidden>
+        <p id="notice-text" class="notice-text"></p>
+        <button id="btn-enable" type="button" class="notice-btn"></button>
+      </section>
+
+      <main id="theme-list" class="theme-list" aria-live="polite"></main>
+
+      <footer class="panel-footer">
+        <p id="footer-tip" class="footer-tip"></p>
+      </footer>
+    </div>
+
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

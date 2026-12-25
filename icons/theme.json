@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "icons": {
+    "file": "icons/file.svg",
+    "folder": "icons/folder.svg",
+    "folder-open": "icons/folder-open.svg"
+  },
+  "fileNames": {
+    "readme.md": "icons/markdown.svg",
+    "package.json": "icons/json.svg",
+    "tsconfig.json": "icons/json.svg",
+    "orca-plugin.json": "icons/config.svg",
+    ".gitignore": "icons/git.svg",
+    ".gitattributes": "icons/git.svg",
+    ".env": "icons/config.svg",
+    ".env.local": "icons/config.svg",
+    ".env.example": "icons/config.svg"
+  },
+  "fileExtensions": {
+    "ts": "icons/typescript.svg",
+    "tsx": "icons/typescript.svg",
+    "mts": "icons/typescript.svg",
+    "cts": "icons/typescript.svg",
+    "js": "icons/javascript.svg",
+    "jsx": "icons/javascript.svg",
+    "mjs": "icons/javascript.svg",
+    "cjs": "icons/javascript.svg",
+    "json": "icons/json.svg",
+    "jsonc": "icons/json.svg",
+    "md": "icons/markdown.svg",
+    "mdx": "icons/markdown.svg",
+    "html": "icons/web.svg",
+    "css": "icons/web.svg",
+    "scss": "icons/web.svg",
+    "less": "icons/web.svg",
+    "sh": "icons/shell.svg",
+    "bash": "icons/shell.svg",
+    "zsh": "icons/shell.svg",
+    "yaml": "icons/config.svg",
+    "yml": "icons/config.svg",
+    "toml": "icons/config.svg",
+    "ini": "icons/config.svg",
+    "png": "icons/image.svg",
+    "jpg": "icons/image.svg",
+    "jpeg": "icons/image.svg",
+    "webp": "icons/image.svg",
+    "svg": "icons/image.svg",
+    "gif": "icons/image.svg"
+  },
+  "folderNames": {
+    "src": "icons/folder-src.svg",
+    "themes": "icons/folder-src.svg",
+    "terminal": "icons/folder-src.svg",
+    "panel": "icons/folder-src.svg"
+  },
+  "folderNamesExpanded": {
+    "src": "icons/folder-src-open.svg",
+    "themes": "icons/folder-src-open.svg",
+    "terminal": "icons/folder-src-open.svg",
+    "panel": "icons/folder-src-open.svg"
+  }
+}

@@ -1,0 +1,250 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "eyecare-themes",
+  "name": "EyeCare Themes",
+  "version": "0.1.4",
+  "description": "Ten presets including E-Ink Folio and E-Ink Night (5 light, 5 dark) for Orca, with matching editor and terminal palettes, optional file icons, a theme gallery and status bar controls.",
+  "license": "MIT",
+  "author": {
+    "name": "chenpu17",
+    "url": "https://github.com/chenpu17"
+  },
+  "homepage": "https://github.com/chenpu17/orca-eyecare-themes",
+  "repository": "https://github.com/chenpu17/orca-eyecare-themes",
+  "engines": {
+    "orca": ">=1.4.284"
+  },
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "themes": [
+      {
+        "id": "matcha-paper",
+        "title": "EyeCare: Matcha Paper (豆沙绿)",
+        "path": "themes/matcha-paper.json"
+      },
+      {
+        "id": "warm-parchment",
+        "title": "EyeCare: Warm Parchment (暖羊皮)",
+        "path": "themes/warm-parchment.json"
+      },
+      {
+        "id": "mist-linen",
+        "title": "EyeCare: Mist Linen (晨雾灰)",
+        "path": "themes/mist-linen.json"
+      },
+      {
+        "id": "tide-porcelain",
+        "title": "EyeCare: Tide Porcelain (汀兰瓷)",
+        "path": "themes/tide-porcelain.json"
+      },
+      {
+        "id": "ink-folio",
+        "title": "EyeCare: E-Ink Folio (墨阅)",
+        "path": "themes/ink-folio.json"
+      },
+      {
+        "id": "forest-dusk",
+        "title": "EyeCare: Forest Dusk (松林夜)",
+        "path": "themes/forest-dusk.json"
+      },
+      {
+        "id": "espresso-warm",
+        "title": "EyeCare: Espresso Warm (暖咖暗)",
+        "path": "themes/espresso-warm.json"
+      },
+      {
+        "id": "slate-calm",
+        "title": "EyeCare: Slate Calm (月岩蓝)",
+        "path": "themes/slate-calm.json"
+      },
+      {
+        "id": "rosewood-nocturne",
+        "title": "EyeCare: Rosewood Nocturne (紫檀夜)",
+        "path": "themes/rosewood-nocturne.json"
+      },
+      {
+        "id": "ink-night",
+        "title": "EyeCare: E-Ink Night (墨阅·夜)",
+        "path": "themes/ink-night.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "matcha-paper",
+        "title": "EyeCare: Matcha Paper (豆沙绿)",
+        "path": "terminal/matcha-paper.json"
+      },
+      {
+        "id": "warm-parchment",
+        "title": "EyeCare: Warm Parchment (暖羊皮)",
+        "path": "terminal/warm-parchment.json"
+      },
+      {
+        "id": "mist-linen",
+        "title": "EyeCare: Mist Linen (晨雾灰)",
+        "path": "terminal/mist-linen.json"
+      },
+      {
+        "id": "tide-porcelain",
+        "title": "EyeCare: Tide Porcelain (汀兰瓷)",
+        "path": "terminal/tide-porcelain.json"
+      },
+      {
+        "id": "ink-folio",
+        "title": "EyeCare: E-Ink Folio (墨阅)",
+        "path": "terminal/ink-folio.json"
+      },
+      {
+        "id": "forest-dusk",
+        "title": "EyeCare: Forest Dusk (松林夜)",
+        "path": "terminal/forest-dusk.json"
+      },
+      {
+        "id": "espresso-warm",
+        "title": "EyeCare: Espresso Warm (暖咖暗)",
+        "path": "terminal/espresso-warm.json"
+      },
+      {
+        "id": "slate-calm",
+        "title": "EyeCare: Slate Calm (月岩蓝)",
+        "path": "terminal/slate-calm.json"
+      },
+      {
+        "id": "rosewood-nocturne",
+        "title": "EyeCare: Rosewood Nocturne (紫檀夜)",
+        "path": "terminal/rosewood-nocturne.json"
+      },
+      {
+        "id": "ink-night",
+        "title": "EyeCare: E-Ink Night (墨阅·夜)",
+        "path": "terminal/ink-night.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "eyecare-soft-icons",
+        "title": "EyeCare Soft Icons (护眼柔光图标)",
+        "path": "icons/theme.json"
+      }
+    ],
+    "panels": [
+      {
+        "id": "gallery",
+        "title": "EyeCare",
+        "icon": "layers",
+        "entry": "panel/index.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "cycle-theme",
+        "title": "EyeCare: Switch to Next Theme"
+      },
+      {
+        "id": "open-gallery",
+        "title": "EyeCare: Open Theme Gallery Sidebar"
+      },
+      {
+        "id": "toggle-day-night",
+        "title": "EyeCare: Toggle Day / Night Theme"
+      },
+      {
+        "id": "apply-matcha-paper",
+        "title": "EyeCare: Apply Matcha Paper (豆沙绿)"
+      },
+      {
+        "id": "apply-warm-parchment",
+        "title": "EyeCare: Apply Warm Parchment (暖羊皮)"
+      },
+      {
+        "id": "apply-mist-linen",
+        "title": "EyeCare: Apply Mist Linen (晨雾灰)"
+      },
+      {
+        "id": "apply-tide-porcelain",
+        "title": "EyeCare: Apply Tide Porcelain (汀兰瓷)"
+      },
+      {
+        "id": "apply-ink-folio",
+        "title": "EyeCare: Apply E-Ink Folio (墨阅)"
+      },
+      {
+        "id": "apply-forest-dusk",
+        "title": "EyeCare: Apply Forest Dusk (松林夜)"
+      },
+      {
+        "id": "apply-espresso-warm",
+        "title": "EyeCare: Apply Espresso Warm (暖咖暗)"
+      },
+      {
+        "id": "apply-slate-calm",
+        "title": "EyeCare: Apply Slate Calm (月岩蓝)"
+      },
+      {
+        "id": "apply-rosewood-nocturne",
+        "title": "EyeCare: Apply Rosewood Nocturne (紫檀夜)"
+      },
+      {
+        "id": "apply-ink-night",
+        "title": "EyeCare: Apply E-Ink Night (墨阅·夜)"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "cycle-theme",
+        "icon": "refresh",
+        "text": "EyeCare",
+        "tooltip": "EyeCare: Click to cycle to next eye-care theme",
+        "command": "cycle-theme"
+      },
+      {
+        "id": "open-gallery",
+        "icon": "layers",
+        "text": "Themes",
+        "tooltip": "EyeCare: Click to open Theme Gallery sidebar",
+        "command": "open-gallery"
+      }
+    ],
+    "settings": [
+      {
+        "key": "cycleScope",
+        "title": "Status bar cycle scope",
+        "description": "Which presets the status bar cycle button rotates through.",
+        "type": "string",
+        "enum": [
+          "all",
+          "light",
+          "dark"
+        ],
+        "default": "all"
+      },
+      {
+        "key": "statusBarLanguage",
+        "title": "Status bar label language",
+        "description": "Language used for the active theme name in the status bar.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "zh",
+          "en"
+        ],
+        "default": "auto"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "appearance:write"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

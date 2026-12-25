@@ -1,0 +1,339 @@
+import { readFileSync } from 'node:fs'
+import { assert, hostError, mockHost, mountWorker, test } from 'orca/testing'
+import { EYECARE_THEMES } from './themes-catalog.ts'
+import * as worker from './worker.ts'
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.trim().replace(/^#/, '')
+  assert.equal(clean.length, 6, `expected 6-digit hex color, got ${hex}`)
+  return [
+    Number.parseInt(clean.slice(0, 2), 16),
+    Number.parseInt(clean.slice(2, 4), 16),
+    Number.parseInt(clean.slice(4, 6), 16)
+  ]
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = parseHexRgb(hex).map((channel) => {
+    const srgb = channel / 255
+    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const l1 = relativeLuminance(hexA)
+  const l2 = relativeLuminance(hexB)
+  const lighter = Math.max(l1, l2)
+  const darker = Math.min(l1, l2)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function revHex(n: number): string {
+  return n.toString(16).padStart(64, '0')
+}
+
+test('theme pairs preserve readability of UI text, syntax and chromatic ANSI foregrounds', () => {
+  const textPairs: ReadonlyArray<[string, string, number]> = [
+    ['--background', '--foreground', 7.0],
+    ['--background', '--muted-foreground', 4.5],
+    ['--editor-surface', '--foreground', 7.0],
+    ['--editor-surface', '--muted-foreground', 4.5],
+    ['--editor-surface', '--text-link', 4.5],
+    ['--card', '--card-foreground', 4.5],
+    ['--popover', '--popover-foreground', 4.5],
+    ['--primary', '--primary-foreground', 4.5],
+    ['--secondary', '--secondary-foreground', 4.5],
+    ['--muted', '--muted-foreground', 4.5],
+    ['--accent', '--accent-foreground', 4.5],
+    ['--sidebar', '--sidebar-foreground', 4.5],
+    ['--sidebar-primary', '--sidebar-primary-foreground', 4.5],
+    ['--sidebar-accent', '--sidebar-accent-foreground', 4.5],
+    ['--worktree-sidebar', '--worktree-sidebar-foreground', 4.5],
+    ['--worktree-sidebar-active', '--worktree-sidebar-foreground', 4.5],
+    ['--host-badge', '--host-badge-foreground', 4.5],
+    ['--tab-active', '--tab-active-foreground', 4.5],
+    ['--tab-inactive', '--tab-inactive-foreground', 4.5],
+    ['--tab-inactive', '--tab-active-foreground', 4.5],
+    ['--chat-inline-code', '--chat-inline-code-foreground', 4.5],
+    ['--chat-selection', '--chat-selection-foreground', 4.5],
+    ['--text-link', '--theme-accent-foreground', 4.5],
+    ['--editor-selection', '--foreground', 4.5],
+    ['--diff-added-background', '--foreground', 4.5],
+    ['--diff-removed-background', '--foreground', 4.5],
+    ['--sidebar', '--git-decoration-added', 3.0],
+    ['--sidebar', '--git-decoration-modified', 3.0],
+    ['--sidebar', '--git-decoration-deleted', 3.0],
+    ['--sidebar', '--git-decoration-renamed', 3.0],
+    ['--sidebar', '--git-decoration-ignored', 3.0],
+    ['--background', '--ring', 2.0]
+  ]
+
+  const terminalChromaticKeys = [
+    'red',
+    'green',
+    'yellow',
+    'blue',
+    'magenta',
+    'cyan',
+    'brightBlack',
+    'brightRed',
+    'brightGreen',
+    'brightYellow',
+    'brightBlue',
+    'brightMagenta',
+    'brightCyan'
+  ] as const
+
+  for (const meta of EYECARE_THEMES) {
+    const app = JSON.parse(
+      readFileSync(new URL(`../${meta.appPath}`, import.meta.url), 'utf8')
+    ) as {
+      base: string
+      tokens: Record<string, string>
+      tokenColors: Array<{ name?: string; scope: string | string[]; settings: { foreground?: string } }>
+    }
+    const terminal = JSON.parse(
+      readFileSync(new URL(`../${meta.terminalPath}`, import.meta.url), 'utf8')
+    ) as { mode: string; terminal: Record<string, string> }
+
+    assert.equal(app.base, meta.mode, `${meta.id}: app base must match catalog mode`)
+    assert.equal(terminal.mode, meta.mode, `${meta.id}: terminal mode must match catalog mode`)
+    assert.equal(
+      terminal.terminal.background,
+      app.tokens['--background'],
+      `${meta.id}: terminal background should sync with app background`
+    )
+
+    for (const [surfaceKey, textKey, minRatio] of textPairs) {
+      const surface = app.tokens[surfaceKey]!
+      const text = app.tokens[textKey]!
+      const ratio = contrastRatio(surface, text)
+      assert.ok(
+        ratio >= minRatio,
+        `${meta.id}: contrast ${surfaceKey}(${surface}) vs ${textKey}(${text}) = ${ratio.toFixed(2)} < ${minRatio}`
+      )
+    }
+
+    const editorSurface = app.tokens['--editor-surface']!
+    for (const rule of app.tokenColors) {
+      const fg = rule.settings.foreground
+      if (!fg) continue
+      const ratio = contrastRatio(editorSurface, fg)
+      const isComment = rule.name === 'Comments'
+      const min = isComment ? 4.8 : 4.5
+      assert.ok(
+        ratio >= min,
+        `${meta.id}: syntax ${rule.name ?? 'token'}(${fg}) on ${editorSurface} = ${ratio.toFixed(2)} < ${min}`
+      )
+    }
+
+    const termBg = terminal.terminal.background!
+    for (const key of terminalChromaticKeys) {
+      const color = terminal.terminal[key]!
+      const ratio = contrastRatio(termBg, color)
+      assert.ok(
+        ratio >= 4.5,
+        `${meta.id}: terminal ${key}(${color}) on ${termBg} = ${ratio.toFixed(2)} < 4.5`
+      )
+    }
+  }
+})
+
+test('concurrent rapid cycle-theme and toggle-day-night calls serialize without dropping clicks', async () => {
+  let rev = 1
+  const appliedBackgrounds: string[] = []
+
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    settings: { statusBarLanguage: 'en', cycleScope: 'all' },
+    results: {
+      'appearance.read': () => ({ revision: revHex(rev) }),
+      'appearance.apply': (params: unknown) => {
+        const input = params as { app: string }
+        const app = JSON.parse(input.app) as { base: 'light' | 'dark'; tokens: Record<string, string> }
+        appliedBackgrounds.push(app.tokens['--background']!)
+        rev += 1
+        return {
+          revision: revHex(rev),
+          themeId: `plugin:local.eyecare-themes/runtime-${app.base}`,
+          mode: app.base,
+          delivery: 'published'
+        }
+      },
+      'statusBar.update': () => ({ ok: true })
+    }
+  })
+
+  const mounted = await mountWorker(worker, { host })
+  try {
+    const [r1, r2] = await Promise.all([
+      mounted.command('cycle-theme'),
+      mounted.command('cycle-theme')
+    ])
+    assert.match(String(r1), /Matcha Paper/)
+    assert.match(String(r2), /Warm Parchment/)
+    assert.deepEqual(appliedBackgrounds, ['#e6efe4', '#f3ece0'])
+
+    const [d1, d2] = await Promise.all([
+      mounted.command('toggle-day-night'),
+      mounted.command('toggle-day-night')
+    ])
+    assert.match(String(d1), /Forest Dusk/)
+    assert.match(String(d2), /Warm Parchment/)
+    assert.deepEqual(mounted.refusals, [])
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('commands throw when appearance.apply fails instead of reporting false success', async () => {
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    results: {
+      'appearance.read': () => ({ revision: revHex(1) }),
+      'appearance.apply': () => {
+        throw hostError('invalid_params', 'invalid appearance artifact')
+      },
+      'statusBar.update': () => ({ ok: true })
+    }
+  })
+
+  const mounted = await mountWorker(worker, { host })
+  try {
+    await mounted.request('eyecare.getState', { mode: 'light', background: '', foreground: '' })
+    await assert.rejects(() => mounted.command('apply-matcha-paper'), /invalid appearance artifact/)
+    await assert.rejects(() => mounted.command('cycle-theme'), /invalid appearance artifact/)
+    await assert.rejects(() => mounted.command('toggle-day-night'), /invalid appearance artifact/)
+
+    const state = await mounted.request('eyecare.getState')
+    assert.equal(state.activeThemeId, null)
+    assert.ok(state.lastError && state.lastError.includes('1.4.284'))
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('external appearance change clears stale activeThemeId and resets status bar', async () => {
+  let rev = 1
+  const statusUpdates: Array<{ id: string; text?: string }> = []
+
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    settings: { statusBarLanguage: 'en', cycleScope: 'all' },
+    results: {
+      'appearance.read': () => ({ revision: revHex(rev) }),
+      'appearance.apply': (params: unknown) => {
+        const app = JSON.parse((params as { app: string }).app) as { base: 'light' | 'dark' }
+        rev += 1
+        return {
+          revision: revHex(rev),
+          themeId: `plugin:local.eyecare-themes/runtime-${app.base}`,
+          mode: app.base,
+          delivery: 'published'
+        }
+      },
+      'statusBar.update': (params: unknown) => {
+        statusUpdates.push(params as { id: string; text?: string })
+        return { ok: true }
+      }
+    }
+  })
+
+  const mounted = await mountWorker(worker, { host })
+  try {
+    await mounted.request('eyecare.applyTheme', { themeId: 'forest-dusk' })
+    const beforeDrift = await mounted.request('eyecare.getState')
+    assert.equal(beforeDrift.activeThemeId, 'forest-dusk')
+
+    // Simulate user switching theme manually in Orca Settings (host revision advances).
+    rev += 10
+    const afterDrift = await mounted.request('eyecare.getState')
+    assert.equal(afterDrift.activeThemeId, null)
+    assert.equal(afterDrift.lastDarkId, 'forest-dusk')
+
+    const lastCycleUpdate = statusUpdates.filter((u) => u.id === 'cycle-theme').at(-1)
+    assert.equal(lastCycleUpdate?.text, 'EyeCare')
+    assert.deepEqual(mounted.refusals, [])
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('a failed conditional write retries once after reading a fresh revision', async () => {
+  let attempts = 0
+  let rev = 1
+
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    results: {
+      'appearance.read': () => ({ revision: revHex(rev) }),
+      'appearance.apply': (params: unknown) => {
+        attempts += 1
+        if (attempts === 1) {
+          rev += 1
+          throw hostError('conflict', 'appearance changed')
+        }
+        const app = JSON.parse((params as { app: string }).app) as { base: 'light' | 'dark' }
+        rev += 1
+        return {
+          revision: revHex(rev),
+          themeId: `plugin:local.eyecare-themes/runtime-${app.base}`,
+          mode: app.base,
+          delivery: 'published'
+        }
+      },
+      'statusBar.update': () => ({ ok: true })
+    }
+  })
+
+  const mounted = await mountWorker(worker, { host })
+  try {
+    const state = await mounted.request('eyecare.applyTheme', { themeId: 'slate-calm' })
+    assert.equal(attempts, 2)
+    assert.equal(state.activeThemeId, 'slate-calm')
+    assert.equal(state.lastError, null)
+    assert.deepEqual(mounted.refusals, [])
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('legacy notice dismissal does not authorize changes to terminal colors', async () => {
+  const host = mockHost({
+    storage: { overwriteNoticeDismissed: true, activeThemeId: 'forest-dusk' },
+    results: { 'statusBar.update': { ok: true } }
+  })
+  const mounted = await mountWorker(worker, { host })
+  try {
+    const state = await mounted.request('eyecare.getState')
+    assert.equal(state.activeThemeId, null)
+    assert.equal(state.switchingEnabled, false)
+    await assert.rejects(() => mounted.request('eyecare.applyTheme', { themeId: 'matcha-paper' }))
+    assert.equal(host.callsOf('appearance.apply').length, 0)
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('a new host revision leaves history unconfirmed and the first toggle switches modes', async () => {
+  const host = mockHost({
+    storage: {
+      switchingEnabled: true,
+      selection: { id: 'tide-porcelain', revision: revHex(1), light: 'tide-porcelain', dark: 'rosewood-nocturne' }
+    },
+    results: {
+      'appearance.read': { revision: revHex(2) },
+      'appearance.apply': { revision: revHex(3), mode: 'dark', delivery: 'published',
+        themeId: 'plugin:local.eyecare-themes/runtime-dark' },
+      'statusBar.update': { ok: true }
+    }
+  })
+  const mounted = await mountWorker(worker, { host })
+  try {
+    assert.equal((await mounted.request('eyecare.getState')).activeThemeId, null)
+    assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'rosewood-nocturne')
+  } finally {
+    await mounted.deactivate()
+  }
+})
