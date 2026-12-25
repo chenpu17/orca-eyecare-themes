@@ -556,3 +556,28 @@ test('an expired, unrelated or failed open cannot claim a manual gallery', async
   await gallery.hideIfOwned(gallery.current, unexpected)
   await gallery.hideIfOwned(gallery.ready(now), unexpected)
 })
+
+test('gallery ownership tolerates small cross-process clock skew but rejects missing or stale timestamps', async () => {
+  let now = 5000
+  const gallery = new GallerySession(() => now)
+
+  await gallery.open(async (begin) => {
+    begin()
+    now = 5050
+  })
+  // Webview timeOrigin 20ms earlier than worker Date.now() still matches.
+  const skewed = gallery.ready(4980)
+  let closed = false
+  await gallery.hideIfOwned(skewed, async () => { closed = true })
+  assert.equal(closed, true)
+
+  const unexpected = async () => { throw new Error('unexpected hide') }
+  await gallery.open(async (begin) => begin())
+  await gallery.hideIfOwned(gallery.ready(undefined), unexpected)
+
+  await gallery.open(async (begin) => begin())
+  await gallery.hideIfOwned(gallery.ready(Number.NaN), unexpected)
+
+  await gallery.open(async (begin) => begin())
+  await gallery.hideIfOwned(gallery.ready(now - 200), unexpected)
+})

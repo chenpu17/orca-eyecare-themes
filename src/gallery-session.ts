@@ -1,5 +1,7 @@
 // Orca confirms the sidebar route before it creates the desktop guest.
 const NAVIGATION_GRACE_MS = 750
+// Tolerate small cross-process drift between worker Date.now() and webview performance.timeOrigin.
+const CLOCK_SKEW_MS = 50
 
 export class GallerySession {
   private instance = 0
@@ -20,13 +22,19 @@ export class GallerySession {
     return deadline === undefined ? 0 : Math.max(0, deadline - this.now())
   }
 
-  ready(started: number): number {
+  ready(started?: number): number {
     this.instance++
     const opening = this.opening
     this.opening = null
     // Bound the start of the first navigation, not the arrival of the page's IPC.
-    this.owner = opening && started >= opening.start && started <= (opening.deadline ?? this.now())
-      ? this.instance : null
+    this.owner =
+      opening &&
+      typeof started === 'number' &&
+      Number.isFinite(started) &&
+      started >= opening.start - CLOCK_SKEW_MS &&
+      started <= (opening.deadline ?? this.now()) + CLOCK_SKEW_MS
+        ? this.instance
+        : null
     return this.instance
   }
 

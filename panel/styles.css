@@ -279,7 +279,12 @@ body {
   color: var(--accent-fg);
 }
 
-#btn-switching:hover .switch-track {
+#btn-switching[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#btn-switching:hover:not([aria-disabled='true']) .switch-track {
   outline: 2px solid var(--hairline-strong);
 }
 

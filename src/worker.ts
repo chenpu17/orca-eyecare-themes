@@ -328,6 +328,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         ...loadThemeArtifacts(target)
       })
       lastError = null
+      galleryError = null
       await rememberTheme(target, applied.revision, true)
       await syncStatusBar()
       broadcastState()
@@ -437,6 +438,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         await orca.settings.set('cycleScope', scope)
         cycleScope = scope
         lastError = null
+        galleryError = null
         await syncStatusBar()
         broadcastState()
         return buildSnapshot()
@@ -449,6 +451,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         await orca.storage.set(STORAGE_KEY_ENABLED, enabled)
         switchingEnabled = enabled
         lastError = null
+        galleryError = null
         await syncStatusBar()
         broadcastState()
         return buildSnapshot()
@@ -516,7 +519,10 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
           await gallery.hideIfOwned(visible, () =>
             orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
           )
-          galleryError = null
+          if (galleryError !== null) {
+            galleryError = null
+            broadcastState()
+          }
         } catch (error) {
           orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
           if (visible !== gallery.current) return

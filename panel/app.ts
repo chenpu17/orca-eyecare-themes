@@ -433,6 +433,7 @@ orca.plugin.on('eyecare.state', (next) => {
 
 let themeFrame = 0
 orca.on('theme', () => {
+  if (loadStatus !== 'ready') return
   cancelAnimationFrame(themeFrame)
   themeFrame = requestAnimationFrame(() => void syncFromWorker())
 })
