@@ -68,8 +68,14 @@ export async function openGalleryPanel(beforeOpen: () => void): Promise<void> {
   const openRes = await runOrcaCli(['plugin', 'open', key, '--panel', PANEL_ID, '--json'], {
     timeoutMs: 8_000
   })
-  const openEnv = parseOrcaEnvelope(openRes.stdout, openRes.stderr)
+  const openEnv = parseOrcaEnvelope<{ kind: string; pluginKey: string; panelId: string }>(
+    openRes.stdout, openRes.stderr
+  )
   if (!openEnv.ok) {
     throw new Error(`Failed to open EyeCare gallery panel: ${openEnv.message}`)
+  }
+  const result = openEnv.result
+  if (openRes.code !== 0 || result?.kind !== 'panel' || result.pluginKey !== key || result.panelId !== PANEL_ID) {
+    throw new Error('Orca did not confirm the requested EyeCare gallery')
   }
 }

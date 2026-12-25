@@ -480,3 +480,44 @@ test('gallery ownership survives a failed hide but ends on success or a new navi
   await gallery.hideIfOwned(previous, unexpected)
   await gallery.hideIfOwned(next, unexpected)
 })
+
+test('the first delayed desktop navigation belongs to the confirmed open only once', async () => {
+  let now = 1000
+  const gallery = new GallerySession(() => now)
+  await gallery.open(async (begin) => {
+    begin()
+    now = 1100
+  })
+
+  now = 3000
+  const page = gallery.ready(1121)
+  let closed = false
+  await gallery.hideIfOwned(page, async () => { closed = true })
+  assert.equal(closed, true)
+
+  const unexpected = async () => { throw new Error('manual gallery claimed') }
+  await gallery.open(async (begin) => begin())
+  now = 3010
+  const first = gallery.ready(3001)
+  const remount = gallery.ready(3002)
+  await gallery.hideIfOwned(first, unexpected)
+  await gallery.hideIfOwned(remount, unexpected)
+})
+
+test('an expired, unrelated or failed open cannot claim a manual gallery', async () => {
+  let now = 1000
+  const gallery = new GallerySession(() => now)
+  const unexpected = async () => { throw new Error('unconfirmed gallery claimed') }
+  await gallery.open(async (begin) => begin())
+  now = 2100
+  await gallery.hideIfOwned(gallery.ready(now), unexpected)
+  await gallery.open(async (begin) => begin())
+  await gallery.hideIfOwned(gallery.ready(2000), unexpected)
+  await assert.rejects(() => gallery.open(async (begin) => {
+    begin()
+    gallery.ready(now)
+    throw new Error('interrupted')
+  }), /interrupted/)
+  await gallery.hideIfOwned(gallery.current, unexpected)
+  await gallery.hideIfOwned(gallery.ready(now), unexpected)
+})

@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "eyecare-themes",
   "name": "EyeCare Themes",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Ten presets including E-Ink Folio and E-Ink Night (5 light, 5 dark) for Orca, with matching editor and terminal palettes, optional file icons, a theme gallery and status bar controls.",
   "license": "MIT",
   "author": {

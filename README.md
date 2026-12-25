@@ -62,9 +62,9 @@ Open **EyeCare** in the sidebar, review the changes and choose **Enable switchin
 
 点击状态栏的图层按钮打开画廊，再点一次可收起这次打开的画廊。切到文件树后再点会重新打开画廊。从右侧栏手动打开的画廊请用侧栏的折叠按钮收起。
 
-If hiding fails, click EyeCare again to check the page and retry. When the origin or visibility of the page is uncertain, use the sidebar’s collapse button.
+Orca can finish its open command before the gallery starts loading. EyeCare accepts the first page that starts during the command or within 750 ms of its success. The page can finish loading later. To hide it, EyeCare checks that the same page is still visible. If the check fails, use the sidebar’s collapse button.
 
-收起失败后可以再点 EyeCare 重试。插件只会收起在打开命令执行期间开始加载、并且仍能确认可见的画廊。如果页面加载较晚而无法确认来源，请手动折叠侧栏。
+Orca 可能先确认打开侧栏，稍后才加载画廊。EyeCare 只识别从发出打开命令到成功返回后 750 毫秒内开始加载的首个页面，页面可以稍后加载完成。再次点击时，插件会确认同一页面仍然可见。收起失败可再次点击重试，无法确认时请用侧栏折叠按钮。
 
 画廊底部的「在 GitHub 上点星」会打开项目主页。登录 GitHub 后，点击仓库右上角的 **Star** 即可。无法打开浏览器时，可复制画廊显示的仓库地址。
 

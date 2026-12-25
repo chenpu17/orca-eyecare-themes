@@ -96,6 +96,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let queueTail: Promise<unknown> = Promise.resolve()
   let galleryFallback = false
   let openInFlight = false
+  let pendingOpen: { hideOnReady: boolean } | null = null
   const gallery = new GallerySession()
   let galleryError: string | null = null
   let probeId = 0
@@ -450,11 +451,21 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     )
   )
 
+  const probeGallery = (): void => {
+    try {
+      orca.panels.post('eyecare.probeGallery', ++probeId)
+    } catch {
+      pendingProbe?.(null)
+    }
+  }
+
   disposables.push(
     orca.panels.handle('eyecare.galleryReady', (input, { panel }) => {
       if (panel.contributionId !== PANEL_ID) return 0
       galleryError = null
-      return gallery.ready(input?.started)
+      const instance = gallery.ready(input?.started)
+      if (pendingProbe) probeGallery()
+      return instance
     }),
     orca.panels.handle('eyecare.galleryVisible', ({ instance, probe }, { panel }) => {
       if (panel.contributionId === PANEL_ID && probe === probeId && instance === gallery.current) {
@@ -467,56 +478,61 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   // A closed tab can keep its session ID. Only the mounted page can answer a fresh probe.
   const visibleGallery = (): Promise<number | null> => new Promise((resolve) => {
-    const timer = setTimeout(() => pendingProbe?.(null), 250)
+    const timer = setTimeout(() => pendingProbe?.(null), gallery.remainingMountMs + 250)
     pendingProbe = (instance) => {
       clearTimeout(timer)
       pendingProbe = undefined
       resolve(instance)
     }
-    try {
-      orca.panels.post('eyecare.probeGallery', ++probeId)
-    } catch {
-      pendingProbe(null)
-    }
+    if (gallery.current) probeGallery()
   })
 
   const openGallery = async (toggle = false): Promise<string | undefined> => {
-    if (openInFlight) return
+    if (openInFlight) {
+      if (toggle && pendingOpen) pendingOpen.hideOnReady = true
+      return
+    }
     openInFlight = true
     try {
-      const visible = gallery.current ? await visibleGallery() : null
-      if (visible !== null) {
-        if (toggle && orca.host.has('commands.run')) {
-          try {
-            await gallery.hideIfOwned(visible, () =>
-              orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
-            )
-            galleryError = null
-          } catch (error) {
-            orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
-            if (visible !== gallery.current) return
-            galleryError = preferZh()
-              ? '收起画廊失败。请再次点击 EyeCare 按钮，或手动收起右侧栏。'
-              : 'Could not hide the gallery. Click EyeCare again or collapse the sidebar manually.'
-            broadcastState()
-            return galleryError
-          }
-        }
-        if (galleryFallback) {
-          galleryFallback = false
-          await syncStatusBar()
-        }
-        return
+      let visible = gallery.current || gallery.remainingMountMs > 0 ? await visibleGallery() : null
+      if (visible === null) {
+        // A timeout does not prove the old page was closed. Reopening it can be a no-op.
+        pendingOpen = { hideOnReady: false }
+        await gallery.open(openGalleryPanel)
+        if (!pendingOpen.hideOnReady) return
+        pendingOpen = null
+        toggle = true
+        visible = await visibleGallery()
+        if (visible === null) return
       }
 
-      // A timeout does not prove the old page was closed. Reopening it can be a no-op.
-      await gallery.open(openGalleryPanel)
+      if (toggle && orca.host.has('commands.run')) {
+        try {
+          await gallery.hideIfOwned(visible, () =>
+            orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+          )
+          galleryError = null
+        } catch (error) {
+          orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
+          if (visible !== gallery.current) return
+          galleryError = preferZh()
+            ? '收起画廊失败。请再次点击 EyeCare 按钮，或手动收起右侧栏。'
+            : 'Could not hide the gallery. Click EyeCare again or collapse the sidebar manually.'
+          broadcastState()
+          return galleryError
+        }
+      }
+      if (galleryFallback) {
+        galleryFallback = false
+        await syncStatusBar()
+      }
     } catch (error) {
       orca.log(`EyeCare gallery command failed: ${errorMessageOf(error)}`)
       galleryFallback = true
       await syncStatusBar()
       return galleryHint()
     } finally {
+      pendingOpen = null
       openInFlight = false
     }
   }
