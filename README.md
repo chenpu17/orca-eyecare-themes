@@ -1,5 +1,7 @@
 # EyeCare Themes (`eyecare-themes`)
 
+[☆ Star on GitHub · 给项目点星](https://github.com/chenpu17/orca-eyecare-themes)
+
 Ten soft-contrast presets for Orca 1.4.284 or newer. Each includes app, editor and terminal colors. The matching icon theme is optional.
 
 需要 Orca 1.4.284 或更高版本。十套主题可同步切换界面、代码高亮和终端配色。文件图标需在「设置 → 外观」中单独选择。
@@ -35,12 +37,18 @@ Ten soft-contrast presets for Orca 1.4.284 or newer. Each includes app, editor a
 
 ## Status Bar Quick Controls
 
+[Preview the sidebar in English and Chinese · 查看中英文画廊](preview/gallery.png)
+
 Open **EyeCare** in the sidebar, review the changes and choose **Enable switching**. This saves your choice without applying a theme. Until then the cycle button and palette commands open the gallery. Dismissing the old 0.1.1 notice does not opt you in.
 
 首次使用或从旧版本升级时，先在画廊点击「启用一键切换」。确认只保存选择，随后点击卡片、状态栏轮换按钮或主题命令才会切换。画廊的浅色、暗色筛选独立于状态栏轮换范围。
 
-- The refresh button cycles through all, light or dark presets. The layers button opens the gallery.
-- Day/Night recalls your most recently applied light and dark presets. The gallery also supports keyboard navigation with Tab and Enter.
+- The refresh button cycles through all, light or dark presets. The layers button opens the gallery. To hide it, use Orca’s right sidebar toggle.
+- Day/Night recalls the last light and dark presets you used, including palettes identified when the gallery opens. The gallery also supports keyboard navigation with Tab and Enter.
+
+点击状态栏的图层按钮打开画廊，点击右侧栏的折叠按钮收起。
+
+画廊底部的「在 GitHub 上点星」会打开项目主页。登录 GitHub 后，点击仓库右上角的 **Star** 即可。无法打开浏览器时，可复制画廊显示的仓库地址。
 
 ## What changes
 
@@ -48,9 +56,9 @@ Orca sets a fixed light or dark mode, selects the app, editor and terminal palet
 
 切换会停止跟随系统，启用独立浅色终端并清除对应模式的终端自定义颜色。请先记录自定义值。重新选择原主题不会还原这些值。
 
-The worker checks the appearance revision every five seconds while tracking a selection. After an Orca restart, a new revision cannot identify the active theme. “Last” labels the last applied preset and guides cycling and Day/Night until the gallery reads the displayed mode and app colors. Color matching identifies the app palette only. If the mode is unknown after an external change, open the gallery before toggling.
+The worker checks the appearance revision every five seconds while tracking a selection. After an Orca restart, a new revision cannot identify the active theme. “Last” labels the last known preset and guides cycling and Day/Night until the gallery reads the displayed mode and app colors. Color matching identifies the app palette only. If the mode is unknown after an external change, open the gallery before toggling.
 
-重启后若状态栏显示「上次」，表示轮换和日夜切换暂以上次应用的主题为起点。打开画廊会根据当前明暗模式、背景和文字颜色重新识别界面主题。编辑器与终端单独修改的颜色无法通过该方式确认。
+重启后若状态栏或画廊显示「上次」，表示轮换和日夜切换暂以上次识别的主题为起点。打开画廊会根据当前明暗模式、背景和文字颜色重新识别界面主题，记住该模式下的最近选择。识别到其他配色后会停止定时读取外观。编辑器与终端单独修改的颜色无法通过该方式确认。
 
 ## Permissions
 
@@ -58,7 +66,7 @@ This is a trusted Node worker. Opening the gallery from a command uses the local
 
 - `appearance:write` — Publish and select synchronized app, editor, and terminal themes
 - `settings:own` — Read and update EyeCare's own settings (`cycleScope`, `statusBarLanguage`)
-- `storage:own` — Persist active preset, last applied revision, and UI preferences
+- `storage:own` — Persist the recognized palette, appearance revision, day/night history and UI preferences
 
 ## Development
 

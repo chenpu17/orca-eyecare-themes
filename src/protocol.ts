@@ -14,6 +14,7 @@ export interface PanelAppearance {
 export interface EyeCareStateSnapshot {
   themes: readonly EyeCareThemeMeta[]
   activeThemeId: string | null
+  previousThemeId: string | null
   lastLightId: string
   lastDarkId: string
   cycleScope: CycleScope

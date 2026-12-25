@@ -12,8 +12,8 @@ const COPY = {
     cycleTitle: '切换到下一款护眼主题',
     langButton: 'EN',
     filterAll: '全部',
-    filterLight: '日间浅色',
-    filterDark: '夜间暗色',
+    filterLight: '浅色',
+    filterDark: '暗色',
     scopeLabel: '状态栏轮换范围',
     scopeAll: '全部',
     scopeLight: '仅浅色',
@@ -21,11 +21,16 @@ const COPY = {
     modeLight: '浅色',
     modeDark: '暗色',
     active: '当前使用',
+    last: '上次',
+    preview: '仅预览',
+    star: '在 GitHub 上点星',
+    repoUrl: '复制仓库地址，在浏览器中打开',
+    lockedTip: '请先在上方启用一键切换，再选择主题。',
     noticeText:
       '切换会固定明暗模式，替换界面、编辑器和终端配色，启用独立浅色终端并清除对应模式的自定义终端颜色。请先记录自定义值，清除后需手动重设。',
     enable: '启用一键切换',
     footerTip:
-      '点击卡片即可同步切换界面、编辑器与终端配色；护眼图标可在「设置 → 外观 → 图标主题」中选择 EyeCare Soft Icons。',
+      '在「设置 → 外观 → 图标主题」中选择 EyeCare Soft Icons 可搭配柔光图标。',
     loadingError: '无法连接 EyeCare 插件后台，请确认插件已启用后重试。',
     unavailable: '此宿主不支持一键切换，请在「设置 → 外观」中选择主题。',
     retry: '重新连接'
@@ -45,11 +50,16 @@ const COPY = {
     modeLight: 'Light',
     modeDark: 'Dark',
     active: 'Active',
+    last: 'Last',
+    preview: 'Preview',
+    star: 'Star on GitHub',
+    repoUrl: 'Copy the repository URL to open it in a browser',
+    lockedTip: 'Enable switching above to apply a preset.',
     noticeText:
       'Switching sets a fixed mode, replaces app, editor and terminal colors, and enables a separate light terminal palette. It clears that mode’s custom terminal colors. Save your values first to re-enter them manually.',
     enable: 'Enable switching',
     footerTip:
-      'Click any preset to sync UI, editor & terminal colors. Select "EyeCare Soft Icons" once in Settings → Appearance for matching soft icons.',
+      'For matching icons, select EyeCare Soft Icons in Settings → Appearance.',
     loadingError: 'Could not reach the EyeCare worker. Make sure the plugin is enabled and try again.',
     unavailable: 'Switching is unavailable here. Select a preset in Settings → Appearance.',
     retry: 'Retry'
@@ -74,6 +84,9 @@ const elNotice = document.getElementById('overwrite-notice')!
 const elNoticeText = document.getElementById('notice-text')!
 const elBtnEnable = document.getElementById('btn-enable') as HTMLButtonElement
 const elList = document.getElementById('theme-list')!
+const elStar = document.getElementById('btn-star') as HTMLButtonElement
+const elStarLabel = document.getElementById('star-label')!
+const elRepoUrl = document.getElementById('repo-url') as HTMLInputElement
 const elFooterTip = document.getElementById('footer-tip')!
 
 const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'))
@@ -176,13 +189,15 @@ function renderCard(theme: EyeCareThemeMeta, isActive: boolean): HTMLButtonEleme
   const badges = createEl('div', 'card-badges')
   if (isActive) {
     badges.appendChild(createEl('span', 'badge is-active', strings.active))
-  } else {
+  } else if (theme.id === state?.previousThemeId) {
+    badges.appendChild(createEl('span', 'badge is-last', strings.last))
+  } else if (!card.disabled) {
     const careText = uiLang === 'zh' ? theme.careBadgeZh : theme.careBadgeEn
     badges.appendChild(createEl('span', 'badge', careText))
   }
-  badges.appendChild(
-    createEl('span', 'badge', theme.mode === 'light' ? strings.modeLight : strings.modeDark)
-  )
+  const mode = theme.mode === 'light' ? strings.modeLight : strings.modeDark
+  badges.appendChild(createEl('span', 'badge', card.disabled ? strings.preview : mode))
+  if (card.disabled) card.setAttribute('aria-describedby', state?.canApplyAppearance ? 'footer-tip' : 'status-banner')
 
   header.append(titleGroup, badges)
 
@@ -209,7 +224,10 @@ function render(): void {
   elBtnCycle.setAttribute('aria-label', strings.cycleTitle)
   elBtnLang.textContent = strings.langButton
   elScopeLabel.textContent = strings.scopeLabel
-  elFooterTip.textContent = strings.footerTip
+  elFooterTip.textContent = state?.canApplyAppearance && !state.switchingEnabled
+    ? strings.lockedTip : strings.footerTip
+  elStarLabel.textContent = strings.star
+  elRepoUrl.setAttribute('aria-label', strings.repoUrl)
 
   const themes = state?.themes ?? []
   const lightCount = themes.filter((item) => item.mode === 'light').length
@@ -306,8 +324,16 @@ function panelAppearance(): PanelAppearance | undefined {
   if (!mode || !style.getPropertyValue('--orca-background') || !style.getPropertyValue('--orca-foreground')) {
     return undefined
   }
-  const hex = (rgb: string) => rgb.replace(/^rgb\((\d+), (\d+), (\d+)\)$/, (_, r, g, b) =>
-    '#' + [r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join(''))
+  const hex = (color: string): string => {
+    const value = color.trim().toLowerCase()
+    const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*1(?:\.0+)?)?\)$/.exec(value)
+    const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ 1)?\)$/.exec(value)
+    const channels = rgb ?? srgb
+    if (!channels) return value
+    return '#' + channels.slice(1).map((n) =>
+      Math.round(Number(n) * (srgb ? 255 : 1)).toString(16).padStart(2, '0')
+    ).join('')
+  }
   return { mode, background: hex(style.backgroundColor), foreground: hex(style.color) }
 }
 
@@ -343,6 +369,18 @@ async function runAction(action: () => Promise<EyeCareStateSnapshot>): Promise<v
     render()
   }
 }
+
+elStar.addEventListener('click', async () => {
+  elRepoUrl.hidden = true
+  try {
+    const result = await orca.shell?.openExternal(elRepoUrl.defaultValue)
+    if (result?.opened || result?.reason === 'cancelled') return
+  } catch {
+    // Browser clients and restricted frames can still offer the address for copying.
+  }
+  elRepoUrl.hidden = false
+  elRepoUrl.select()
+})
 
 elBtnCycle.addEventListener('click', () => {
   void runAction(() => orca.plugin.request('eyecare.cycleTheme', {}))

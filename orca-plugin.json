@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "eyecare-themes",
   "name": "EyeCare Themes",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Ten presets including E-Ink Folio and E-Ink Night (5 light, 5 dark) for Orca, with matching editor and terminal palettes, optional file icons, a theme gallery and status bar controls.",
   "license": "MIT",
   "author": {
@@ -13,6 +13,28 @@
   },
   "homepage": "https://github.com/chenpu17/orca-eyecare-themes",
   "repository": "https://github.com/chenpu17/orca-eyecare-themes",
+  "icon": "preview/icon.png",
+  "cover": {
+    "path": "preview/porcelain-rosewood.png",
+    "alt": "Tide Porcelain and Rosewood Nocturne with the same code and terminal output in light and dark palettes."
+  },
+  "screenshots": [
+    {
+      "path": "preview/gallery.png",
+      "alt": "The Chinese light gallery and English dark gallery with filters, previews and a GitHub star link.",
+      "caption": "EyeCare gallery · 主题画廊"
+    },
+    {
+      "path": "preview/ink-pair.png",
+      "alt": "E-Ink Folio and E-Ink Night palette mockups with code, a diff and a terminal.",
+      "caption": "E-Ink Folio and E-Ink Night · 墨阅与墨阅·夜"
+    },
+    {
+      "path": "preview/ink-folio.png",
+      "alt": "A grayscale preview of the light editor, diff and terminal, followed by a strip of sixteen gray tones.",
+      "caption": "E-Ink Folio · 16 级暖灰"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.284"
   },
@@ -197,14 +219,14 @@
       {
         "id": "cycle-theme",
         "icon": "refresh",
-        "text": "EyeCare",
+        "text": "Next theme",
         "tooltip": "EyeCare: Click to cycle to next eye-care theme",
         "command": "cycle-theme"
       },
       {
         "id": "open-gallery",
         "icon": "layers",
-        "text": "Themes",
+        "text": "EyeCare",
         "tooltip": "EyeCare: Click to open Theme Gallery sidebar",
         "command": "open-gallery"
       }

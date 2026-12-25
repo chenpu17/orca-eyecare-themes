@@ -56,7 +56,7 @@
     "--chat-user-message": "#d4d4ce",
     "--chat-bold-foreground": "#171716",
     "--chat-muted-foreground": "#4d4d4b",
-    "--chat-inline-code": "#d4d4ce",
+    "--chat-inline-code": "#e4e4de",
     "--chat-inline-code-foreground": "#242423",
     "--chat-inline-code-border": "#acaca7",
     "--chat-code-block": "#d4d4ce",

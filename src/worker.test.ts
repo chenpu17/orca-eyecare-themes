@@ -149,7 +149,8 @@ test('concurrent rapid cycle-theme and toggle-day-night calls serialize without 
     settings: { statusBarLanguage: 'en', cycleScope: 'all' },
     results: {
       'appearance.read': () => ({ revision: revHex(rev) }),
-      'appearance.apply': (params: unknown) => {
+      'appearance.apply': async (params: unknown) => {
+        await new Promise((resolve) => setTimeout(resolve, 1))
         const input = params as { app: string }
         const app = JSON.parse(input.app) as { base: 'light' | 'dark'; tokens: Record<string, string> }
         appliedBackgrounds.push(app.tokens['--background']!)
@@ -214,9 +215,8 @@ test('commands throw when appearance.apply fails instead of reporting false succ
   }
 })
 
-test('external appearance change clears stale activeThemeId and resets status bar', async () => {
+test('external appearance change clears the active theme but preserves day/night history', async () => {
   let rev = 1
-  const statusUpdates: Array<{ id: string; text?: string }> = []
 
   const host = mockHost({
     storage: { switchingEnabled: true },
@@ -233,27 +233,22 @@ test('external appearance change clears stale activeThemeId and resets status ba
           delivery: 'published'
         }
       },
-      'statusBar.update': (params: unknown) => {
-        statusUpdates.push(params as { id: string; text?: string })
-        return { ok: true }
-      }
+      'statusBar.update': { ok: true }
     }
   })
 
   const mounted = await mountWorker(worker, { host })
   try {
-    await mounted.request('eyecare.applyTheme', { themeId: 'forest-dusk' })
+    await mounted.request('eyecare.applyTheme', { themeId: 'slate-calm' })
     const beforeDrift = await mounted.request('eyecare.getState')
-    assert.equal(beforeDrift.activeThemeId, 'forest-dusk')
+    assert.equal(beforeDrift.activeThemeId, 'slate-calm')
 
     // Simulate user switching theme manually in Orca Settings (host revision advances).
     rev += 10
     const afterDrift = await mounted.request('eyecare.getState')
     assert.equal(afterDrift.activeThemeId, null)
-    assert.equal(afterDrift.lastDarkId, 'forest-dusk')
-
-    const lastCycleUpdate = statusUpdates.filter((u) => u.id === 'cycle-theme').at(-1)
-    assert.equal(lastCycleUpdate?.text, 'EyeCare')
+    assert.equal(afterDrift.lastDarkId, 'slate-calm')
+    assert.equal(afterDrift.previousThemeId, null)
     assert.deepEqual(mounted.refusals, [])
   } finally {
     await mounted.deactivate()
@@ -331,8 +326,79 @@ test('a new host revision leaves history unconfirmed and the first toggle switch
   })
   const mounted = await mountWorker(worker, { host })
   try {
-    assert.equal((await mounted.request('eyecare.getState')).activeThemeId, null)
+    const state = await mounted.request('eyecare.getState')
+    assert.equal(state.activeThemeId, null)
+    assert.equal(state.previousThemeId, 'tide-porcelain')
     assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'rosewood-nocturne')
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('manual selections survive a worker restart and a day/night round trip', async () => {
+  let rev = 1
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    results: {
+      'appearance.read': () => ({ revision: revHex(rev) }),
+      'appearance.apply': ({ app }: { app: string }) => {
+        const mode = JSON.parse(app).base
+        return { revision: revHex(++rev), mode, delivery: 'published',
+          themeId: `plugin:local.eyecare-themes/runtime-${mode}` }
+      },
+      'statusBar.update': { ok: true }
+    }
+  })
+  let mounted = await mountWorker(worker, { host })
+  try {
+    const day = await mounted.request('eyecare.getState', {
+      mode: 'light', background: '#ddddd7', foreground: '#242423'
+    })
+    assert.equal(day.lastLightId, 'ink-folio')
+    rev++
+    const night = await mounted.request('eyecare.getState', {
+      mode: 'dark', background: '#242422', foreground: '#cfcfc6'
+    })
+    assert.equal(night.lastDarkId, 'ink-night')
+  } finally {
+    await mounted.deactivate()
+  }
+  mounted = await mountWorker(worker, { host })
+  try {
+    assert.equal((await mounted.request('eyecare.getState')).activeThemeId, 'ink-night')
+    assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'ink-folio')
+    assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'ink-night')
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('failed reads leave the gallery available and never switch from stale history', async () => {
+  let offline = false
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    results: {
+      'appearance.read': () => {
+        if (offline) throw new Error('appearance offline')
+        return { revision: revHex(1) }
+      },
+      'statusBar.update': { ok: true }
+    }
+  })
+  const mounted = await mountWorker(worker, { host })
+  try {
+    const panel = { mode: 'dark', background: '#242422', foreground: '#cfcfc6' } as const
+    await mounted.request('eyecare.getState', panel)
+    offline = true
+    const state = await mounted.request('eyecare.getState', panel)
+    assert.equal(state.lastDarkId, 'ink-night')
+    await assert.rejects(() => mounted.command('cycle-theme'), /appearance offline/)
+    const failed = await mounted.request('eyecare.toggleDayNight', panel)
+    assert.match(failed.lastError ?? '', /appearance offline/)
+    offline = false
+    const enabled = await mounted.request('eyecare.enableSwitching')
+    assert.equal(enabled.lastError, null)
+    assert.equal(enabled.activeThemeId, 'ink-night')
   } finally {
     await mounted.deactivate()
   }
