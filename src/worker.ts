@@ -493,16 +493,25 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     try {
       const visible = galleryInstance ? await visibleGallery() : null
       if (visible !== null) {
+        if (galleryFallback) {
+          galleryFallback = false
+          await syncStatusBar()
+        }
         if (toggle && visible === ownedInstance && orca.host.has('commands.run')) {
-          await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
-          ownedInstance = null
+          try {
+            await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+          } catch (error) {
+            orca.log(`EyeCare gallery hide failed: ${errorMessageOf(error)}`)
+          } finally {
+            ownedInstance = null
+          }
         }
         return
       }
 
       ownedInstance = null
       await openGalleryPanel(() => { openingUntil = Date.now() + 8_000 })
-      if (openingUntil) openingUntil = Date.now() + 2_000
+      if (openingUntil) openingUntil = Date.now() + 5_000
     } catch (error) {
       ownedInstance = null
       openingUntil = 0

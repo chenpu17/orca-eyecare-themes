@@ -403,3 +403,34 @@ test('failed reads leave the gallery available and never switch from stale histo
     await mounted.deactivate()
   }
 })
+
+test('a manually opened gallery answers the visibility probe without collapsing the sidebar', async () => {
+  const host = mockHost({
+    results: {
+      'commands.run': { ok: true },
+      'statusBar.update': { ok: true }
+    }
+  })
+  const mounted = await mountWorker(worker, { host })
+  try {
+    assert.equal(await mounted.request('eyecare.galleryReady', undefined, { panel: 'other' }), 0)
+    const instance = await mounted.request('eyecare.galleryReady', undefined, { panel: 'gallery' })
+    assert.equal(instance, 1)
+
+    const openPromise = mounted.command('open-gallery')
+    const probePost = mounted.posts.find((p) => p.event === 'eyecare.probeGallery')
+    assert.ok(probePost && typeof probePost.payload === 'number')
+
+    await mounted.request(
+      'eyecare.galleryVisible',
+      { instance, probe: probePost.payload },
+      { panel: 'gallery' }
+    )
+    const result = await openPromise
+    assert.equal(result, undefined)
+    assert.equal(host.callsOf('commands.run').length, 0)
+    assert.deepEqual(mounted.refusals, [])
+  } finally {
+    await mounted.deactivate()
+  }
+})

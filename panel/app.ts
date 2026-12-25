@@ -379,6 +379,7 @@ elStar.addEventListener('click', async () => {
     // Browser clients and restricted frames can still offer the address for copying.
   }
   elRepoUrl.hidden = false
+  elRepoUrl.focus()
   elRepoUrl.select()
 })
 
