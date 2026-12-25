@@ -581,3 +581,46 @@ test('gallery ownership tolerates small cross-process clock skew but rejects mis
   await gallery.open(async (begin) => begin())
   await gallery.hideIfOwned(gallery.ready(now - 200), unexpected)
 })
+
+test('status bar cycle advances through all themes without an open gallery even when host revision drifts after apply', async () => {
+  let rev = 1
+  const host = mockHost({
+    storage: { switchingEnabled: true },
+    settings: { statusBarLanguage: 'en', cycleScope: 'all' },
+    results: {
+      'appearance.read': () => ({ revision: revHex(rev) }),
+      'appearance.apply': (params: unknown) => {
+        const app = JSON.parse((params as { app: string }).app) as { base: 'light' | 'dark' }
+        const appliedRev = ++rev
+        // Simulate Orca's renderer palette refresh advancing the host revision right after apply.
+        rev += 1
+        return {
+          revision: revHex(appliedRev),
+          themeId: `plugin:local.eyecare-themes/runtime-${app.base}`,
+          mode: app.base,
+          delivery: 'published'
+        }
+      },
+      'statusBar.update': { ok: true }
+    }
+  })
+
+  const mounted = await mountWorker(worker, { host })
+  try {
+    const visited: string[] = []
+    for (let i = 0; i < EYECARE_THEMES.length; i += 1) {
+      visited.push(String(await mounted.command('cycle-theme')))
+    }
+    assert.deepEqual(
+      visited,
+      EYECARE_THEMES.map((theme) => `EyeCare: ${theme.nameEn} (${theme.nameZh})`)
+    )
+
+    // Day/night toggle also continues from history after a post-apply revision drift.
+    assert.match(String(await mounted.command('toggle-day-night')), /E-Ink Folio/)
+    assert.match(String(await mounted.command('toggle-day-night')), /E-Ink Night/)
+    assert.deepEqual(mounted.refusals, [])
+  } finally {
+    await mounted.deactivate()
+  }
+})

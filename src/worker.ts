@@ -87,6 +87,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let observedRevision: string | null = null
   let observedMode: PanelAppearance['mode'] | null = null
   let previousThemeId: string | null = null
+  let lastCycleThemeId: string | null = null
   let lastLightId = DEFAULT_LIGHT_ID
   let lastDarkId = DEFAULT_DARK_ID
   let cycleScope: CycleScope = 'all'
@@ -152,7 +153,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
     const current = findThemeById(activeThemeId)
     const previous = findThemeById(previousThemeId)
-    const next = pickNextTheme(activeThemeId ?? previousThemeId, cycleScope)
+    const next = pickNextTheme(activeThemeId ?? previousThemeId ?? lastCycleThemeId, cycleScope)
     const zh = preferZh()
 
     const cycleText = current
@@ -232,6 +233,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
       // Revisions are random per Orca session. History can guide a toggle but cannot prove selection.
       previousThemeId = saved.id
+      lastCycleThemeId = saved.id
       if (orca.host.has('appearance.read')) {
         const { revision } = await orca.host.call('appearance.read', {})
         observedRevision = revision
@@ -250,6 +252,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     fixedMode = fixed
     activeThemeId = theme.id
     previousThemeId = null
+    lastCycleThemeId = theme.id
     observedMode = theme.mode
     observedRevision = revision
     if (theme.mode === 'light') lastLightId = theme.id
@@ -369,7 +372,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       const { error, revision } = await reconcileExternalAppearance()
       if (error !== undefined) return switchFailure(error)
       const scope = scopeOverride ?? cycleScope
-      const next = pickNextTheme(activeThemeId ?? previousThemeId, scope)
+      const next = pickNextTheme(activeThemeId ?? previousThemeId ?? lastCycleThemeId, scope)
       return applyThemeLocked(next, revision)
     })
 
@@ -377,7 +380,10 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     enqueue(async () => {
       const { error, revision } = await reconcileExternalAppearance(panel)
       if (error !== undefined) return switchFailure(error)
-      const mode = findThemeById(activeThemeId)?.mode ?? observedMode ?? findThemeById(previousThemeId)?.mode
+      const mode =
+        findThemeById(activeThemeId)?.mode ??
+        observedMode ??
+        findThemeById(previousThemeId ?? lastCycleThemeId)?.mode
       if (!mode) {
         await syncStatusBar()
         throw new Error(preferZh() ? '请打开画廊确认当前明暗模式。' : 'Open the gallery to identify the current mode.')
