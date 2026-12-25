@@ -227,30 +227,69 @@ body {
   line-height: 1.4;
 }
 
-.notice-card[hidden] {
-  display: none;
+[hidden] {
+  display: none !important;
 }
 
-.notice-card {
-  margin: 8px 12px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
+#btn-switching {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  width: 100%;
+  min-height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--fg-primary);
+  background: transparent;
 }
 
-.notice-text {
-  margin: 0;
+#switching-state {
+  margin-left: auto;
+  color: var(--fg-secondary);
+  font-size: 11px;
+}
+
+.switch-track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--fg-secondary);
+  color: var(--surface-canvas);
+}
+
+.switch-track::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#btn-switching[aria-checked='true'] .switch-track {
+  justify-content: flex-end;
+  background: var(--accent-color);
+  color: var(--accent-fg);
+}
+
+#btn-switching:hover .switch-track {
+  outline: 2px solid var(--hairline-strong);
+}
+
+#switching-note {
+  margin: 2px 0 0;
   font-size: 11px;
   color: var(--fg-secondary);
   line-height: 1.42;
 }
 
-.notice-btn,
 .retry-btn {
   align-self: flex-end;
   height: 22px;
@@ -263,16 +302,6 @@ body {
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-}
-
-.notice-btn {
-  background: var(--accent-color);
-  color: var(--accent-fg);
-  border-color: var(--accent-color);
-}
-
-.notice-btn:hover {
-  opacity: 0.9;
 }
 
 .retry-btn:hover {
@@ -348,6 +377,7 @@ body {
   border-style: dashed;
 }
 
+#btn-switching:focus-visible,
 .star-btn:focus-visible,
 .repo-url:focus-visible,
 .theme-card:focus-visible {

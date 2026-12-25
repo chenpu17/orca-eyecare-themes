@@ -59,7 +59,17 @@
           <button id="filter-dark" type="button" class="seg-btn" data-filter="dark" data-active="false" aria-pressed="false">Dark</button>
         </div>
 
-        <div class="scope-row">
+        <div id="switching-controls" hidden>
+          <button id="btn-switching" type="button" role="switch" aria-checked="false"
+            aria-labelledby="switching-label" aria-describedby="switching-note">
+            <span id="switching-label"></span>
+            <span id="switching-state" aria-hidden="true"></span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <p id="switching-note"></p>
+        </div>
+
+        <div id="scope-row" class="scope-row" hidden>
           <span id="scope-label" class="scope-label">Status bar cycle</span>
           <div class="scope-pills" role="group" aria-label="Status bar cycle scope">
             <button type="button" class="scope-pill" data-scope="all" data-active="true" disabled>All</button>
@@ -70,11 +80,6 @@
       </section>
 
       <div id="status-banner" class="status-banner" role="alert" hidden></div>
-
-      <section id="overwrite-notice" class="notice-card" aria-label="Appearance change notice" hidden>
-        <p id="notice-text" class="notice-text"></p>
-        <button id="btn-enable" type="button" class="notice-btn"></button>
-      </section>
 
       <main id="theme-list" class="theme-list" aria-live="polite"></main>
 

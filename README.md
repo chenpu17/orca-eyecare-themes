@@ -53,9 +53,13 @@ If Orca returns `approval_required`, review the repository, commit and [permissi
 
 [Preview the sidebar in English and Chinese · 查看中英文画廊](preview/gallery.png)
 
-Open **EyeCare** in the sidebar, review the changes and choose **Enable switching**. This saves your choice without applying a theme. Until then the cycle button and palette commands open the gallery. Dismissing the old 0.1.1 notice does not opt you in.
+**Quick switching is on by default** when no preference is saved, including after an upgrade. Installing, updating and changing the switch leave your colors untouched. Before applying a preset, back up custom terminal colors. Orca clears overrides for the selected mode.
 
-首次使用或从旧版本升级时，先在画廊点击「启用一键切换」。确认只保存选择，随后点击卡片、状态栏轮换按钮或主题命令才会切换。画廊的浅色、暗色筛选独立于状态栏轮换范围。
+Open **EyeCare** with the layers button. Turn off **Quick switching** for preview only. The cycle button disappears from the status bar and palette commands open the gallery. Turn it back on there at any time. Your choice survives restarts. A warning icon points to error details in the gallery.
+
+**未保存开关设置时，一键切换默认开启，升级后也适用。** 安装、升级和拨动开关都不会改变配色。首次切换前请备份终端自定义颜色，应用主题会清除对应模式的自定义值。
+
+点击状态栏的图层按钮打开 EyeCare，关闭「一键切换」即可仅预览。状态栏会隐藏双箭头按钮，主题命令只打开画廊。随时可以在画廊重新开启，重启后会保留选择。若轮换按钮显示警告图标，请打开画廊查看错误详情。画廊的明暗筛选与状态栏轮换范围相互独立。
 
 - The refresh button cycles through all, light or dark presets. The layers button opens the desktop gallery. Click again to hide that same gallery. Opening it manually leaves it under your control.
 - Day/Night recalls the last light and dark presets you used, including palettes identified when the gallery opens. The gallery also supports keyboard navigation with Tab and Enter.
@@ -91,7 +95,7 @@ This is a trusted Node worker. Opening the gallery from a command uses the local
 - `settings:own` — Read and update EyeCare's own settings (`cycleScope`, `statusBarLanguage`)
 - `storage:own` — Persist the recognized palette, appearance revision, day/night history and UI preferences
 
-插件以当前用户身份运行 Node 代码。四项权限分别用于执行内置的右侧栏折叠命令（`workspace:write` 也允许其他工作区操作）、同步外观、管理插件设置和保存主题历史。安装授权与画廊中的「启用一键切换」相互独立。
+插件以当前用户身份运行 Node 代码。四项权限分别用于执行内置的右侧栏折叠命令（`workspace:write` 也允许其他工作区操作）、同步外观、管理插件设置和保存主题历史。安装授权与画廊中的「一键切换」开关相互独立。
 
 ## Development
 

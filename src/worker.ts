@@ -160,9 +160,10 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       : previous
         ? (zh ? '上次·' : 'Last · ') + themeLabel(previous)
         : zh ? '护眼切换' : 'Next theme'
-    const cycleTooltip = switchingEnabled
-      ? (zh ? `点击切换到「${next.nameZh}」` : `Click to apply ${next.nameEn}`)
-      : (zh ? '查看外观变更说明并启用切换' : 'Review appearance changes and enable switching')
+    const cycleTooltip = zh
+      ? `切换到「${next.nameZh}」。切换会清除对应模式的终端自定义颜色，请先备份。`
+      : `Apply ${next.nameEn}. Back up custom terminal colors first. Switching clears them for that mode.`
+    const errorHint = zh ? '上次操作遇到问题，请打开画廊查看详情。' : 'See the gallery for the last error. '
 
     const galleryText = galleryFallback
       ? (zh ? '右侧栏 → EyeCare' : 'Right sidebar → EyeCare')
@@ -175,9 +176,11 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       await Promise.all([
         orca.host.call('statusBar.update', {
           id: 'cycle-theme',
-          icon: 'refresh',
+          visible: switchingEnabled && canApplyAppearance(),
+          icon: lastError ? 'warning' : 'refresh',
+          tone: lastError ? 'warning' : 'neutral',
           text: cycleText,
-          tooltip: galleryFallback && !switchingEnabled ? galleryHint() : cycleTooltip
+          tooltip: lastError ? errorHint + cycleTooltip : cycleTooltip
         }),
         orca.host.call('statusBar.update', {
           id: 'open-gallery',
@@ -210,7 +213,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         orca.storage.get(STORAGE_KEY_SELECTION),
         orca.storage.get(STORAGE_KEY_ENABLED)
       ])
-      switchingEnabled = enabled === true
+      switchingEnabled = enabled == null || enabled === true
       const saved = selection && typeof selection === 'object' && !Array.isArray(selection)
         ? selection
         : {
@@ -439,10 +442,12 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         return buildSnapshot()
       })
     ),
-    orca.panels.handle('eyecare.enableSwitching', () =>
+    orca.panels.handle('eyecare.setSwitching', (input) =>
       enqueue(async () => {
-        await orca.storage.set(STORAGE_KEY_ENABLED, true)
-        switchingEnabled = true
+        const enabled = input?.enabled
+        if (typeof enabled !== 'boolean') throw new Error('Expected a switching preference')
+        await orca.storage.set(STORAGE_KEY_ENABLED, enabled)
+        switchingEnabled = enabled
         lastError = null
         await syncStatusBar()
         broadcastState()
@@ -539,7 +544,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   const runSwitch = async (action: () => Promise<ApplyOutcome>): Promise<string> => {
     if (!switchingEnabled) {
       const hint = await openGallery()
-      return hint ?? (preferZh() ? '请在画廊确认后再选择主题。' : 'Enable switching in the gallery, then choose a theme.')
+      return hint ?? (preferZh() ? '请在画廊打开「一键切换」后再选择主题。' : 'Enable switching in the gallery, then choose a theme.')
     }
     return formatCommandOutcome(await action())
   }

@@ -54,8 +54,8 @@ declare module 'orca' {
       input: { scope: CycleScope }
       output: EyeCareStateSnapshot
     }
-    'eyecare.enableSwitching': {
-      input?: undefined
+    'eyecare.setSwitching': {
+      input: { enabled: boolean }
       output: EyeCareStateSnapshot
     }
   }

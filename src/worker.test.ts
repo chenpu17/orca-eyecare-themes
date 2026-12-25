@@ -301,16 +301,51 @@ test('a switch never overwrites terminal colors saved after target selection', a
   }
 })
 
-test('legacy notice dismissal does not authorize changes to terminal colors', async () => {
+test('switching defaults on without writing colors and an explicit opt-out survives restart', async () => {
   const host = mockHost({
-    storage: { overwriteNoticeDismissed: true, activeThemeId: 'forest-dusk' },
+    settings: { statusBarLanguage: 'en' },
+    results: {
+      'appearance.read': { revision: revHex(1) },
+      'appearance.apply': { revision: revHex(2), mode: 'light', delivery: 'published',
+        themeId: 'plugin:local.eyecare-themes/runtime-light' },
+      'statusBar.update': { ok: true }
+    }
+  })
+  let mounted = await mountWorker(worker, { host })
+  try {
+    const initial = await mounted.request('eyecare.getState', {
+      mode: 'light', background: '#e6efe4', foreground: '#1e3024'
+    })
+    assert.equal(initial.switchingEnabled, true)
+    assert.equal(host.callsOf('appearance.apply').length, 0)
+    assert.match(String(await mounted.command('cycle-theme')), /Warm Parchment/)
+    await mounted.request('eyecare.setSwitching', { enabled: false })
+  } finally {
+    await mounted.deactivate()
+  }
+
+  mounted = await mountWorker(worker, { host })
+  try {
+    assert.equal((await mounted.request('eyecare.getState')).switchingEnabled, false)
+    await assert.rejects(() => mounted.request('eyecare.applyTheme', { themeId: 'matcha-paper' }))
+    await assert.rejects(() => mounted.request('eyecare.cycleTheme', {}))
+    await assert.rejects(() => mounted.request('eyecare.toggleDayNight'))
+    const enabled = await mounted.request('eyecare.setSwitching', { enabled: true })
+    assert.equal(enabled.switchingEnabled, true)
+    assert.equal(host.callsOf('appearance.apply').length, 1)
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('an invalid stored preference cannot enable writes or override a disabled state', async () => {
+  const host = mockHost({
+    storage: { switchingEnabled: 'false', overwriteNoticeDismissed: true },
     results: { 'statusBar.update': { ok: true } }
   })
   const mounted = await mountWorker(worker, { host })
   try {
-    const state = await mounted.request('eyecare.getState')
-    assert.equal(state.activeThemeId, null)
-    assert.equal(state.switchingEnabled, false)
+    assert.equal((await mounted.request('eyecare.getState')).switchingEnabled, false)
     await assert.rejects(() => mounted.request('eyecare.applyTheme', { themeId: 'matcha-paper' }))
     assert.equal(host.callsOf('appearance.apply').length, 0)
   } finally {
@@ -415,7 +450,7 @@ test('failed reads leave the gallery available and never switch from stale histo
     const failed = await mounted.request('eyecare.toggleDayNight', panel)
     assert.match(failed.lastError ?? '', /appearance offline/)
     offline = false
-    const enabled = await mounted.request('eyecare.enableSwitching')
+    const enabled = await mounted.request('eyecare.setSwitching', { enabled: true })
     assert.equal(enabled.lastError, null)
     assert.equal(enabled.activeThemeId, 'ink-night')
   } finally {

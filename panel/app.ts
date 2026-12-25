@@ -25,10 +25,11 @@ const COPY = {
     preview: '仅预览',
     star: '在 GitHub 上点星',
     repoUrl: '复制仓库地址，在浏览器中打开',
-    lockedTip: '请先在上方启用一键切换，再选择主题。',
-    noticeText:
-      '切换会固定明暗模式，替换界面、编辑器和终端配色，启用独立浅色终端并清除对应模式的自定义终端颜色。请先记录自定义值，清除后需手动重设。',
-    enable: '启用一键切换',
+    switching: '一键切换',
+    enabled: '已开启',
+    disabled: '已关闭',
+    previewTip: '当前仅供预览，状态栏轮换按钮已隐藏。',
+    switchingTip: '切换会清除对应模式的终端自定义颜色，请先备份。',
     footerTip:
       '在「设置 → 外观 → 图标主题」中选择 EyeCare Soft Icons 可搭配柔光图标。',
     loadingError: '无法连接 EyeCare 插件后台，请确认插件已启用后重试。',
@@ -54,10 +55,11 @@ const COPY = {
     preview: 'Preview',
     star: 'Star on GitHub',
     repoUrl: 'Copy the repository URL to open it in a browser',
-    lockedTip: 'Enable switching above to apply a preset.',
-    noticeText:
-      'Switching sets a fixed mode, replaces app, editor and terminal colors, and enables a separate light terminal palette. It clears that mode’s custom terminal colors. Save your values first to re-enter them manually.',
-    enable: 'Enable switching',
+    switching: 'Quick switching',
+    enabled: 'On',
+    disabled: 'Off',
+    previewTip: 'Preview only. The status bar cycle button is hidden.',
+    switchingTip: 'Switching clears custom terminal colors for that mode.',
     footerTip:
       'For matching icons, select EyeCare Soft Icons in Settings → Appearance.',
     loadingError: 'Could not reach the EyeCare worker. Make sure the plugin is enabled and try again.',
@@ -80,9 +82,12 @@ const elBtnCycle = document.getElementById('btn-cycle') as HTMLButtonElement
 const elBtnLang = document.getElementById('btn-lang') as HTMLButtonElement
 const elScopeLabel = document.getElementById('scope-label')!
 const elBanner = document.getElementById('status-banner')!
-const elNotice = document.getElementById('overwrite-notice')!
-const elNoticeText = document.getElementById('notice-text')!
-const elBtnEnable = document.getElementById('btn-enable') as HTMLButtonElement
+const elSwitching = document.getElementById('switching-controls')!
+const elSwitch = document.getElementById('btn-switching') as HTMLButtonElement
+const elSwitchLabel = document.getElementById('switching-label')!
+const elSwitchState = document.getElementById('switching-state')!
+const elSwitchNote = document.getElementById('switching-note')!
+const elScopeRow = document.getElementById('scope-row')!
 const elList = document.getElementById('theme-list')!
 const elStar = document.getElementById('btn-star') as HTMLButtonElement
 const elStarLabel = document.getElementById('star-label')!
@@ -197,7 +202,7 @@ function renderCard(theme: EyeCareThemeMeta, isActive: boolean): HTMLButtonEleme
   }
   const mode = theme.mode === 'light' ? strings.modeLight : strings.modeDark
   badges.appendChild(createEl('span', 'badge', card.disabled ? strings.preview : mode))
-  if (card.disabled) card.setAttribute('aria-describedby', state?.canApplyAppearance ? 'footer-tip' : 'status-banner')
+  card.setAttribute('aria-describedby', state?.canApplyAppearance ? 'switching-note' : 'status-banner')
 
   header.append(titleGroup, badges)
 
@@ -224,8 +229,7 @@ function render(): void {
   elBtnCycle.setAttribute('aria-label', strings.cycleTitle)
   elBtnLang.textContent = strings.langButton
   elScopeLabel.textContent = strings.scopeLabel
-  elFooterTip.textContent = state?.canApplyAppearance && !state.switchingEnabled
-    ? strings.lockedTip : strings.footerTip
+  elFooterTip.textContent = strings.footerTip
   elStarLabel.textContent = strings.star
   elRepoUrl.setAttribute('aria-label', strings.repoUrl)
 
@@ -245,18 +249,30 @@ function render(): void {
     if (key === 'dark') btn.textContent = isReady ? `${strings.filterDark} (${darkCount})` : strings.filterDark
   }
 
+  const available = isReady && !!state?.canApplyAppearance
+  const enabled = available && !!state?.switchingEnabled
+  elSwitching.hidden = !available
+  elSwitch.setAttribute('aria-checked', String(enabled))
+  elSwitch.setAttribute('aria-disabled', String(controlsDisabled))
+  elSwitchLabel.textContent = strings.switching
+  elSwitchState.textContent = enabled ? strings.enabled : strings.disabled
+  elSwitchNote.textContent = enabled ? strings.switchingTip : strings.previewTip
+  elScopeRow.hidden = !enabled
+  elBtnDayNight.hidden = !enabled
+  elBtnCycle.hidden = !enabled
+
   const currentScope = state?.cycleScope ?? 'all'
   for (const btn of scopeButtons) {
     const key = btn.dataset.scope as CycleScope
     btn.dataset.active = String(key === currentScope)
-    btn.disabled = controlsDisabled
+    btn.disabled = controlsDisabled || !enabled
     btn.setAttribute('aria-pressed', String(key === currentScope))
     if (key === 'all') btn.textContent = strings.scopeAll
     if (key === 'light') btn.textContent = strings.scopeLight
     if (key === 'dark') btn.textContent = strings.scopeDark
   }
 
-  elBtnDayNight.disabled = controlsDisabled || !state?.switchingEnabled || !state.canApplyAppearance
+  elBtnDayNight.disabled = controlsDisabled || !enabled
   elBtnCycle.disabled = elBtnDayNight.disabled
 
   const bannerMessage = loadStatus === 'error'
@@ -268,15 +284,6 @@ function render(): void {
   } else {
     elBanner.textContent = ''
     elBanner.hidden = true
-  }
-
-  if (isReady && state?.canApplyAppearance && !state.switchingEnabled) {
-    elNoticeText.textContent = strings.noticeText
-    elBtnEnable.textContent = strings.enable
-    elBtnEnable.disabled = busy
-    elNotice.hidden = false
-  } else {
-    elNotice.hidden = true
   }
 
   if (loadStatus === 'loading') {
@@ -391,11 +398,10 @@ elBtnDayNight.addEventListener('click', () => {
   void runAction(() => orca.plugin.request('eyecare.toggleDayNight', panelAppearance()))
 })
 
-elBtnEnable.addEventListener('click', async () => {
-  await runAction(() => orca.plugin.request('eyecare.enableSwitching'))
-  if (state?.switchingEnabled) {
-    filterButtons.find((button) => button.dataset.filter === filterMode)?.focus({ preventScroll: true })
-  }
+elSwitch.addEventListener('click', () => {
+  if (!state?.canApplyAppearance) return
+  const enabled = !state.switchingEnabled
+  void runAction(() => orca.plugin.request('eyecare.setSwitching', { enabled }))
 })
 
 elBtnLang.addEventListener('click', () => {
