@@ -595,10 +595,12 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     orca.commands.register('toggle-day-night', () => runSwitch(toggleDayNight)),
     orca.commands.register('open-gallery', () => openGallery(true))
   )
-  for (const theme of EYECARE_THEMES) {
-    disposables.push(
-      orca.commands.register(`apply-${theme.id}`, () => runSwitch(() => applyThemeById(theme.id)))
-    )
+  // Keep existing shortcuts without turning each new preset into an approval change.
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
+  for (const { id } of manifest.contributes.commands as { id: string }[]) {
+    if (!id.startsWith('apply-')) continue
+    const themeId = id.slice('apply-'.length)
+    disposables.push(orca.commands.register(id, () => runSwitch(() => applyThemeById(themeId))))
   }
 
   if (typeof orca.settings?.onDidChange === 'function') {

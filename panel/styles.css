@@ -407,10 +407,36 @@ body {
 .mini-ide {
   display: grid;
   grid-template-columns: 36px 1fr;
+  grid-auto-columns: minmax(0, 68px);
   height: 58px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+[data-theme-id='flamingo-cay'] .mini-ide::after,
+[data-theme-id='luminous-bay'] .mini-ide::after,
+[data-theme-id='aurora-dawn'] .mini-ide::after,
+[data-theme-id='aurora-night'] .mini-ide::after {
+  content: '';
+  grid-column: 3;
+  background: center / cover no-repeat;
+}
+
+[data-theme-id='flamingo-cay'] .mini-ide::after {
+  background-image: url('./flamingo-cay.png');
+}
+
+[data-theme-id='luminous-bay'] .mini-ide::after {
+  background-image: url('./luminous-bay.png');
+}
+
+[data-theme-id='aurora-dawn'] .mini-ide::after {
+  background-image: url('./aurora-dawn.png');
+}
+
+[data-theme-id='aurora-night'] .mini-ide::after {
+  background-image: url('./aurora-night.png');
 }
 
 .mini-sidebar {

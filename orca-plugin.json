@@ -4,8 +4,8 @@
   "execution": "trusted-worker",
   "id": "eyecare-themes",
   "name": "EyeCare Themes",
-  "version": "0.1.12",
-  "description": "Ten presets including E-Ink Folio and E-Ink Night (5 light, 5 dark) for Orca, with matching editor and terminal palettes, optional file icons, a theme gallery and status bar controls.",
+  "version": "0.1.13",
+  "description": "Fourteen presets for Orca (7 light, 7 dark), including Aurora Dawn, Aurora Night, Flamingo Cay, Luminous Bay and two E-Ink themes. Matching editor and terminal colors, optional file icons, a gallery and status bar controls.",
   "license": "MIT",
   "author": {
     "name": "chenpu17",
@@ -20,9 +20,19 @@
   },
   "screenshots": [
     {
+      "path": "preview/coast.png",
+      "alt": "Flamingo Cay and Luminous Bay code and terminal colors with a flamingo and a whale above the editors. Illustrations appear in the gallery only.",
+      "caption": "Flamingo Cay & Luminous Bay · 绯羽滩与夜光湾"
+    },
+    {
+      "path": "preview/aurora.png",
+      "alt": "Aurora Dawn and Aurora Night code and terminal colors under the northern lights over a mountain lake. Illustrations appear in the gallery only.",
+      "caption": "Aurora Dawn & Aurora Night · 极光晨与极光夜"
+    },
+    {
       "path": "preview/palettes.png",
-      "alt": "All ten palettes in five light and dark pairs with the same JavaScript sample and terminal output.",
-      "caption": "Ten palettes · 十套主题总览"
+      "alt": "Fourteen palettes in seven light and dark pairs with the same JavaScript sample and terminal output.",
+      "caption": "Fourteen palettes · 十四套主题总览"
     },
     {
       "path": "preview/gallery.png",
@@ -73,6 +83,16 @@
         "path": "themes/ink-folio.json"
       },
       {
+        "id": "flamingo-cay",
+        "title": "EyeCare: Flamingo Cay (绯羽滩)",
+        "path": "themes/flamingo-cay.json"
+      },
+      {
+        "id": "aurora-dawn",
+        "title": "EyeCare: Aurora Dawn (极光晨)",
+        "path": "themes/aurora-dawn.json"
+      },
+      {
         "id": "forest-dusk",
         "title": "EyeCare: Forest Dusk (松林夜)",
         "path": "themes/forest-dusk.json"
@@ -96,6 +116,16 @@
         "id": "ink-night",
         "title": "EyeCare: E-Ink Night (墨阅·夜)",
         "path": "themes/ink-night.json"
+      },
+      {
+        "id": "luminous-bay",
+        "title": "EyeCare: Luminous Bay (夜光湾)",
+        "path": "themes/luminous-bay.json"
+      },
+      {
+        "id": "aurora-night",
+        "title": "EyeCare: Aurora Night (极光夜)",
+        "path": "themes/aurora-night.json"
       }
     ],
     "terminalThemes": [
@@ -125,6 +155,16 @@
         "path": "terminal/ink-folio.json"
       },
       {
+        "id": "flamingo-cay",
+        "title": "EyeCare: Flamingo Cay (绯羽滩)",
+        "path": "terminal/flamingo-cay.json"
+      },
+      {
+        "id": "aurora-dawn",
+        "title": "EyeCare: Aurora Dawn (极光晨)",
+        "path": "terminal/aurora-dawn.json"
+      },
+      {
         "id": "forest-dusk",
         "title": "EyeCare: Forest Dusk (松林夜)",
         "path": "terminal/forest-dusk.json"
@@ -148,6 +188,16 @@
         "id": "ink-night",
         "title": "EyeCare: E-Ink Night (墨阅·夜)",
         "path": "terminal/ink-night.json"
+      },
+      {
+        "id": "luminous-bay",
+        "title": "EyeCare: Luminous Bay (夜光湾)",
+        "path": "terminal/luminous-bay.json"
+      },
+      {
+        "id": "aurora-night",
+        "title": "EyeCare: Aurora Night (极光夜)",
+        "path": "terminal/aurora-night.json"
       }
     ],
     "iconThemes": [

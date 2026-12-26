@@ -6,7 +6,7 @@
 [![自动校验](https://github.com/chenpu17/orca-eyecare-themes/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/chenpu17/orca-eyecare-themes/actions/workflows/verify.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-41665a)](LICENSE)
 
-适用于 Orca 1.4.284 及以上版本。五款浅色、五款深色，一次切换界面、编辑器和终端。喜欢纸张质感可以试试暖羊皮，长时间阅读代码可以从墨阅系列开始。
+适用于 Orca 1.4.284 及以上版本。七款浅色、七款深色，一次切换界面、编辑器和终端。喜欢纸张质感可以试试暖羊皮，偏爱鲜明配色可以看看海岸和极光系列，长时间阅读代码可以从墨阅系列开始。
 
 ![汀兰瓷与紫檀夜的编辑器和终端配色对比](preview/porcelain-rosewood.png)
 
@@ -40,9 +40,21 @@ orca plugin update chenpu17.eyecare-themes
 
 </details>
 
-## 十套主题总览
+## 海岸昼夜 · 绯羽滩与夜光湾
 
-![用相同的 JavaScript、终端输出和六种 ANSI 色块对照五组明暗配色](preview/palettes.png)
+![绯羽滩与夜光湾的代码和终端对照，分别配以火烈鸟和跃鲸插画](preview/coast.png)
+
+**绯羽滩**把粉盐湖的暖色留给侧栏，让莓红关键字和钴蓝函数落在浅贝壳色的编辑区。**夜光湾**用靛蓝衬托珊瑚橙关键字，薄荷青字符串和电蓝函数在暗处也容易分辨。两款都用粗体标记关键字、斜体标记注释。插画只用于画廊和预览图，编辑器与终端保持纯色背景。
+
+## 极光昼夜 · 极光晨与极光夜
+
+![极光晨与极光夜的代码和终端配色，上方是日月、雪山与湖面上的极光](preview/aurora.png)
+
+**极光晨**以淡丁香色的晨雾为底，衬出紫罗兰关键字、祖母绿字符串和宝石蓝函数。**极光夜**把背景换成青黑色的极地夜空，薄荷绿和冰蓝交织成光幕，金色数字像散落的星光。两款都用粗体标记关键字、斜体标记注释。插画只用于画廊和预览图，编辑器与终端保持纯色背景。
+
+## 十四套主题总览
+
+![用相同的 JavaScript、终端输出和六种 ANSI 色块对照七组明暗配色](preview/palettes.png)
 
 | 浅色 | 深色 | 配色特点 |
 |---|---|---|
@@ -51,6 +63,8 @@ orca plugin update chenpu17.eyecare-themes
 | 晨雾灰 · Mist Linen | 月岩蓝 · Slate Calm | 中性浅灰与低饱和蓝灰 |
 | 汀兰瓷 · Tide Porcelain | 紫檀夜 · Rosewood Nocturne | 青瓷朱印与紫檀杏色 |
 | 墨阅 · E-Ink Folio | 墨阅·夜 · E-Ink Night | 每款使用 16 级暖灰 |
+| 绯羽滩 · Flamingo Cay | 夜光湾 · Luminous Bay | 粉盐湖与靛蓝夜潮 |
+| 极光晨 · Aurora Dawn | 极光夜 · Aurora Night | 丁香晨雾与极光夜幕 |
 
 上表是推荐搭配。你可以在画廊中任选一款浅色和一款深色，「日夜切换」会记住各自最近的选择。
 
@@ -74,7 +88,11 @@ orca plugin update chenpu17.eyecare-themes
 | 日夜切换 | 调用另一种模式下最近使用的主题。当前模式不明确时，请在画廊中操作。 |
 | 中 / EN | 切换画廊语言。状态栏语言可在插件设置里单独指定。 |
 
-可用 Tab 和 Enter 选择主题。喜欢这个项目的话，可以点击画廊底部的「在 GitHub 上点星」，再到仓库页面点击 **Star**。
+在命令面板中搜索 `EyeCare`，选择打开画廊的命令。用 Tab 移到任意一款主题，按 Enter 应用。
+
+海岸和极光系列仅通过画廊、轮换或「设置 → 外观」选择，日夜切换也会记住你的选择。原有 10 套主题保留独立命令，已有快捷键绑定继续有效。
+
+喜欢这个项目的话，可以点击画廊底部的「在 GitHub 上点星」，再到仓库页面点击 **Star**。
 
 ## 常见问题
 

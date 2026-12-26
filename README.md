@@ -6,7 +6,7 @@
 [![Verify EyeCare](https://github.com/chenpu17/orca-eyecare-themes/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/chenpu17/orca-eyecare-themes/actions/workflows/verify.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-41665a)](LICENSE)
 
-Five light and five dark palettes for Orca 1.4.284 or later. Switch the app, editor and terminal together. Choose warm paper, muted greens, porcelain blue or a pair of grayscale E-Ink themes.
+Seven light and seven dark palettes for Orca 1.4.284 or later. Switch the app, editor and terminal together. Choose warm paper, muted greens, porcelain blue, a pair of grayscale E-Ink themes or an aurora-lit night.
 
 ![Tide Porcelain and Rosewood Nocturne with the same code and terminal output](preview/porcelain-rosewood.png)
 
@@ -40,9 +40,21 @@ Updates follow the original source. The community catalog may take time to pick 
 
 </details>
 
+## Flamingo Cay and Luminous Bay
+
+![Code and terminal colors in Flamingo Cay and Luminous Bay with a flamingo and a breaching whale](preview/coast.png)
+
+**Flamingo Cay** pairs a pink salt-flat sidebar with shell paper, raspberry keywords and cobalt functions. **Luminous Bay** sets coral keywords, seafoam strings and electric blue functions against indigo. Both use bold keywords and italic comments. The illustrations appear in the gallery and previews only. The editor and terminal use solid backgrounds.
+
+## Aurora Dawn and Aurora Night
+
+![Code and terminal colors in Aurora Dawn and Aurora Night under the northern lights over a mountain lake](preview/aurora.png)
+
+**Aurora Dawn** pairs a pale lilac background with violet keywords, emerald strings and sapphire functions. In **Aurora Night**, mint strings and ice-blue functions trace the northern lights across a deep teal sky. Gold numbers pick out the stars. Both presets use bold keywords and italic comments. The illustrations appear in the gallery and previews only. The editor and terminal use solid backgrounds.
+
 ## Compare the palettes
 
-![Five light and dark pairs with identical JavaScript, terminal output and six ANSI swatches](preview/palettes.png)
+![Seven light and dark pairs with identical JavaScript, terminal output and six ANSI swatches](preview/palettes.png)
 
 | Light | Dark | Palette |
 |---|---|---|
@@ -51,6 +63,8 @@ Updates follow the original source. The community catalog may take time to pick 
 | Mist Linen · 晨雾灰 | Slate Calm · 月岩蓝 | Neutral gray and muted slate |
 | Tide Porcelain · 汀兰瓷 | Rosewood Nocturne · 紫檀夜 | Celadon with seal red, plum with apricot |
 | E-Ink Folio · 墨阅 | E-Ink Night · 墨阅·夜 | Sixteen warm grays in each palette |
+| Flamingo Cay · 绯羽滩 | Luminous Bay · 夜光湾 | Pink salt flats and glowing indigo surf |
+| Aurora Dawn · 极光晨 | Aurora Night · 极光夜 | Lilac polar mist and aurora-lit night |
 
 These are suggested pairs. Pick any light preset and any dark preset in the gallery, then use **Day/Night** to alternate between your most recent choices.
 
@@ -74,7 +88,11 @@ The palettes use muted surfaces and distinct text tones. The tests check body te
 | Day/Night | Recall the last preset in the opposite mode. When the current mode is unknown, use this control inside the gallery. |
 | 中 / EN | Change the gallery language. Set the status bar language separately in plugin settings. |
 
-Use Tab and Enter to choose a preset. To support the project, choose **Star on GitHub** in the gallery and click **Star** on the repository page.
+Search for `EyeCare` in the command palette to open the gallery. Use Tab and Enter to select any of the 14 presets.
+
+Choose a Coast or Aurora preset from the gallery, by cycling or in Settings → Appearance. Day/Night remembers these choices too. Only the original 10 presets have individual commands, so existing key bindings keep working.
+
+To support the project, choose **Star on GitHub** in the gallery and click **Star** on the repository page.
 
 ## FAQ
 

@@ -163,6 +163,58 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
     }
   },
   {
+    id: 'flamingo-cay',
+    mode: 'light',
+    nameEn: 'Flamingo Cay',
+    nameZh: '绯羽滩',
+    shortEn: 'Flamingo',
+    shortZh: '绯羽滩',
+    taglineEn: 'Pink salt flats and shell paper with raspberry keywords, cobalt functions and teal strings.',
+    taglineZh: '贝壳色纸面衬着粉盐湖侧栏，莓红关键字、钴蓝函数与孔雀绿字符串彼此呼应。',
+    careBadgeEn: 'Salt flats',
+    careBadgeZh: '粉盐湖',
+    appPath: 'themes/flamingo-cay.json',
+    terminalPath: 'terminal/flamingo-cay.json',
+    swatches: {
+      background: '#f5e3dc',
+      sidebar: '#f1d5d3',
+      editor: '#f9ece3',
+      foreground: '#35293c',
+      muted: '#685060',
+      primary: '#ae174b',
+      keyword: '#a30c45',
+      string: '#005954',
+      func: '#2045a0',
+      terminal: ['#b1173e', '#006447', '#894400', '#2147a1', '#862b85', '#006474']
+    }
+  },
+  {
+    id: 'aurora-dawn',
+    mode: 'light',
+    nameEn: 'Aurora Dawn',
+    nameZh: '极光晨',
+    shortEn: 'Aurora',
+    shortZh: '极光晨',
+    taglineEn: 'Violet keywords, emerald strings and sapphire functions stand out against a pale lilac mist.',
+    taglineZh: '淡丁香色铺开一层晨雾，紫罗兰关键字、祖母绿字符串和宝石蓝函数映在雾中。',
+    careBadgeEn: 'Polar mist',
+    careBadgeZh: '极光晨雾',
+    appPath: 'themes/aurora-dawn.json',
+    terminalPath: 'terminal/aurora-dawn.json',
+    swatches: {
+      background: '#eae7f3',
+      sidebar: '#e1dcf0',
+      editor: '#f1eef8',
+      foreground: '#272238',
+      muted: '#57506e',
+      primary: '#5b3ea8',
+      keyword: '#6a2a9c',
+      string: '#0b6657',
+      func: '#1f4f9e',
+      terminal: ['#a32a52', '#0b6150', '#8a4a00', '#1f4f9e', '#7a2f8f', '#0f5f78']
+    }
+  },
+  {
     id: 'forest-dusk',
     mode: 'dark',
     nameEn: 'Forest Dusk',
@@ -290,6 +342,58 @@ export const EYECARE_THEMES: readonly EyeCareThemeMeta[] = [
       string: '#b8b8af',
       func: '#d9d9d0',
       terminal: ['#d9d9d0', '#adada5', '#c4c4ba', '#cfcfc6', '#b8b8af', '#a2a29a']
+    }
+  },
+  {
+    id: 'luminous-bay',
+    mode: 'dark',
+    nameEn: 'Luminous Bay',
+    nameZh: '夜光湾',
+    shortEn: 'Luminous',
+    shortZh: '夜光湾',
+    taglineEn: 'Indigo water lit by coral keywords, electric blue functions and seafoam strings.',
+    taglineZh: '靛蓝海面点亮珊瑚橙关键字，电蓝函数和薄荷青字符串像夜潮中的微光。',
+    careBadgeEn: 'Sea sparkle',
+    careBadgeZh: '夜光藻',
+    appPath: 'themes/luminous-bay.json',
+    terminalPath: 'terminal/luminous-bay.json',
+    swatches: {
+      background: '#151e38',
+      sidebar: '#141b35',
+      editor: '#19243f',
+      foreground: '#d7dfef',
+      muted: '#a4b3d3',
+      primary: '#54e6c4',
+      keyword: '#ff997e',
+      string: '#62e6bc',
+      func: '#77d4ff',
+      terminal: ['#ff8295', '#53dcaa', '#ffb962', '#75baff', '#c098ff', '#4cdeed']
+    }
+  },
+  {
+    id: 'aurora-night',
+    mode: 'dark',
+    nameEn: 'Aurora Night',
+    nameZh: '极光夜',
+    shortEn: 'Aurora Night',
+    shortZh: '极光夜',
+    taglineEn: 'Violet keywords, mint strings and ice-blue functions glow against deep teal, with gold numbers like stars.',
+    taglineZh: '青黑色夜空下，极光紫关键字、薄荷绿字符串和冰蓝函数间点缀着星光金数字。',
+    careBadgeEn: 'Aurora glow',
+    careBadgeZh: '极光夜幕',
+    appPath: 'themes/aurora-night.json',
+    terminalPath: 'terminal/aurora-night.json',
+    swatches: {
+      background: '#0f1f24',
+      sidebar: '#0c191e',
+      editor: '#12262c',
+      foreground: '#d8e8e6',
+      muted: '#9bb7b5',
+      primary: '#4fe0b0',
+      keyword: '#c9a4ff',
+      string: '#6fe8c0',
+      func: '#7cc8ff',
+      terminal: ['#ff8fa3', '#57e0b0', '#f6c177', '#7cc8ff', '#c9a4ff', '#5fe0e8']
     }
   }
 ] as const
