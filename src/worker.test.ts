@@ -221,7 +221,7 @@ test('commands throw when appearance.apply fails instead of reporting false succ
   }
 })
 
-test('external appearance change clears the active theme but preserves day/night history', async () => {
+test('external appearance changes keep the cycle cursor but never authorize a day/night guess', async () => {
   let rev = 1
 
   const host = mockHost({
@@ -254,14 +254,19 @@ test('external appearance change clears the active theme but preserves day/night
     const afterDrift = await mounted.request('eyecare.getState')
     assert.equal(afterDrift.activeThemeId, null)
     assert.equal(afterDrift.lastDarkId, 'slate-calm')
-    assert.equal(afterDrift.previousThemeId, null)
+    assert.equal(afterDrift.previousThemeId, 'slate-calm')
+    await assert.rejects(() => mounted.command('toggle-day-night'), /mode unknown/)
+    const confirmed = await mounted.request('eyecare.toggleDayNight', {
+      mode: 'light', background: '#ffffff', foreground: '#000000'
+    })
+    assert.equal(confirmed.activeThemeId, 'slate-calm')
     assert.deepEqual(mounted.refusals, [])
   } finally {
     await mounted.deactivate()
   }
 })
 
-test('a switch never overwrites terminal colors saved after target selection', async () => {
+test('a conflict cancels every already queued switch but permits a new choice', async () => {
   const selection = { id: 'ink-night', revision: revHex(1), dark: 'ink-night', light: 'ink-folio' }
   let revision = selection.revision
   let cursor: string | undefined
@@ -290,12 +295,27 @@ test('a switch never overwrites terminal colors saved after target selection', a
   const mounted = await mountWorker(worker, { host })
   try {
     editing = true
-    const state = await mounted.request('eyecare.cycleTheme', {})
+    const [state, queued, direct, toggle] = await Promise.all([
+      mounted.request('eyecare.cycleTheme', {}),
+      mounted.request('eyecare.cycleTheme', {}),
+      mounted.request('eyecare.applyTheme', { themeId: 'matcha-paper' }),
+      mounted.request('eyecare.toggleDayNight', {
+        mode: 'dark', background: '#242422', foreground: '#cfcfc6'
+      })
+    ])
     assert.equal(cursor, '#223344')
+    for (const cancelled of [queued, direct, toggle]) {
+      assert.equal(cancelled.lastError, state.lastError)
+    }
     assert.equal(state.activeThemeId, null)
     assert.equal(state.lastLightId, 'ink-folio')
     assert.equal(state.lastDarkId, 'ink-night')
     assert.match(state.lastError ?? '', /cancelled/)
+    editing = false
+    const retry = await mounted.request('eyecare.applyTheme', { themeId: 'matcha-paper' })
+    assert.equal(retry.activeThemeId, 'matcha-paper')
+    assert.equal(retry.lastError, null)
+    assert.equal(cursor, undefined)
   } finally {
     await mounted.deactivate()
   }
@@ -353,7 +373,47 @@ test('an invalid stored preference cannot enable writes or override a disabled s
   }
 })
 
-test('a new host revision leaves history unconfirmed and the first toggle switches modes', async () => {
+test('an explicit null switching preference is not a first install', async () => {
+  const host = mockHost({
+    storage: { switchingEnabled: null },
+    results: { 'statusBar.update': { ok: true } }
+  })
+  const mounted = await mountWorker(worker, { host })
+  try {
+    assert.equal((await mounted.request('eyecare.getState')).switchingEnabled, false)
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('a legacy opt-out survives losing storage and a partial re-enable write', async () => {
+  const host = mockHost({
+    storage: { switchingEnabled: false },
+    results: { 'statusBar.update': { ok: true } }
+  })
+  const original = await mountWorker(worker, { host })
+  await original.deactivate()
+
+  const restored = mockHost({
+    settings: { switchingEnabled: host.data().settings.switchingEnabled as boolean },
+    results: {
+      'storage.set': () => { throw new Error('storage unavailable') },
+      'statusBar.update': { ok: true }
+    }
+  })
+  const mounted = await mountWorker(worker, { host: restored })
+  try {
+    assert.equal((await mounted.request('eyecare.getState')).switchingEnabled, false)
+    const result = await mounted.request('eyecare.setSwitching', { enabled: true })
+    assert.equal(result.switchingEnabled, false)
+    assert.ok(result.lastError)
+    assert.equal(restored.data().settings.switchingEnabled, false)
+  } finally {
+    await mounted.deactivate()
+  }
+})
+
+test('after restart, only a confirmed mode can drive day/night switching', async () => {
   const host = mockHost({
     storage: {
       switchingEnabled: true,
@@ -371,7 +431,13 @@ test('a new host revision leaves history unconfirmed and the first toggle switch
     const state = await mounted.request('eyecare.getState')
     assert.equal(state.activeThemeId, null)
     assert.equal(state.previousThemeId, 'tide-porcelain')
-    assert.equal((await mounted.request('eyecare.toggleDayNight')).activeThemeId, 'rosewood-nocturne')
+    const uncertain = await mounted.request('eyecare.toggleDayNight')
+    assert.equal(uncertain.activeThemeId, null)
+    assert.ok(uncertain.lastError)
+    const confirmed = await mounted.request('eyecare.toggleDayNight', {
+      mode: 'light', background: '#e1edef', foreground: '#203742'
+    })
+    assert.equal(confirmed.activeThemeId, 'rosewood-nocturne')
   } finally {
     await mounted.deactivate()
   }
@@ -616,9 +682,8 @@ test('status bar cycle advances through all themes without an open gallery even 
       EYECARE_THEMES.map((theme) => `EyeCare: ${theme.nameEn} (${theme.nameZh})`)
     )
 
-    // Day/night toggle also continues from history after a post-apply revision drift.
-    assert.match(String(await mounted.command('toggle-day-night')), /E-Ink Folio/)
-    assert.match(String(await mounted.command('toggle-day-night')), /E-Ink Night/)
+    await assert.rejects(() => mounted.command('toggle-day-night'), /mode unknown/)
+    assert.match(String(await mounted.command('cycle-theme')), /Matcha Paper/)
     assert.deepEqual(mounted.refusals, [])
   } finally {
     await mounted.deactivate()

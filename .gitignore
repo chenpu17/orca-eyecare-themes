@@ -1,2 +1,4 @@
 node_modules/
 .orca/
+# pnpm generates an empty lockfile for this dependency-free plugin.
+/pnpm-lock.yaml

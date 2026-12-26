@@ -13,7 +13,7 @@ import {
 } from './themes-catalog.ts'
 
 const STORAGE_KEY_SELECTION = 'selection'
-const STORAGE_KEY_ENABLED = 'switchingEnabled'
+const SWITCHING_KEY = 'switchingEnabled'
 
 const DEFAULT_LIGHT_ID = 'matcha-paper'
 const DEFAULT_DARK_ID = 'forest-dusk'
@@ -86,7 +86,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let fixedMode = false
   let observedRevision: string | null = null
   let observedMode: PanelAppearance['mode'] | null = null
-  let previousThemeId: string | null = null
   let lastCycleThemeId: string | null = null
   let lastLightId = DEFAULT_LIGHT_ID
   let lastDarkId = DEFAULT_DARK_ID
@@ -96,7 +95,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let lastError: string | null = null
   let queueTail: Promise<unknown> = Promise.resolve()
   let galleryFallback = false
-  let openInFlight = false
+  let switchGeneration = 0
   let pendingOpen: { hideOnReady: boolean } | null = null
   const gallery = new GallerySession()
   let galleryError: string | null = null
@@ -126,7 +125,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   const buildSnapshot = (): EyeCareStateSnapshot => ({
     themes: EYECARE_THEMES,
     activeThemeId,
-    previousThemeId,
+    previousThemeId: activeThemeId ? null : lastCycleThemeId,
     lastLightId,
     lastDarkId,
     cycleScope,
@@ -152,8 +151,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     if (!orca.host.has('statusBar.update')) return
 
     const current = findThemeById(activeThemeId)
-    const previous = findThemeById(previousThemeId)
-    const next = pickNextTheme(activeThemeId ?? previousThemeId ?? lastCycleThemeId, cycleScope)
+    const previous = findThemeById(lastCycleThemeId)
+    const next = pickNextTheme(lastCycleThemeId, cycleScope)
     const zh = preferZh()
 
     const cycleText = current
@@ -210,11 +209,19 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   const readStorage = async (): Promise<void> => {
     try {
-      const [selection, enabled] = await Promise.all([
+      const [selection, enabled, backup] = await Promise.all([
         orca.storage.get(STORAGE_KEY_SELECTION),
-        orca.storage.get(STORAGE_KEY_ENABLED)
+        orca.storage.get(SWITCHING_KEY),
+        orca.settings.get(SWITCHING_KEY)
       ])
-      switchingEnabled = enabled == null || enabled === true
+      // Orca can report a damaged store as empty. An opt-out in either file wins.
+      const missing = enabled == null && !(await orca.storage.keys()).includes(SWITCHING_KEY)
+      switchingEnabled = (enabled === true || missing) && (backup === undefined || backup === true)
+      if (enabled === false && backup === undefined) {
+        await orca.settings.set(SWITCHING_KEY, false).catch((error) =>
+          orca.log(`Could not back up preview mode: ${errorMessageOf(error)}`)
+        )
+      }
       const saved = selection && typeof selection === 'object' && !Array.isArray(selection)
         ? selection
         : {
@@ -231,16 +238,14 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       }
       if (typeof saved.id !== 'string' || !findThemeById(saved.id) || typeof saved.revision !== 'string' || !saved.revision) return
 
-      // Revisions are random per Orca session. History can guide a toggle but cannot prove selection.
-      previousThemeId = saved.id
+      // History guides cycling, but only a matching revision can confirm a selection.
       lastCycleThemeId = saved.id
       if (orca.host.has('appearance.read')) {
         const { revision } = await orca.host.call('appearance.read', {})
         observedRevision = revision
         if (saved.revision === revision) {
-          activeThemeId = previousThemeId
+          activeThemeId = saved.id
           fixedMode = 'fixedMode' in saved && saved.fixedMode === true
-          previousThemeId = null
         }
       }
     } catch (error) {
@@ -251,7 +256,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   const rememberTheme = async (theme: EyeCareThemeMeta, revision: string, fixed: boolean): Promise<void> => {
     fixedMode = fixed
     activeThemeId = theme.id
-    previousThemeId = null
     lastCycleThemeId = theme.id
     observedMode = theme.mode
     observedRevision = revision
@@ -269,7 +273,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   const resetObservation = (revision: string | null): void => {
     activeThemeId = null
-    previousThemeId = null
     observedMode = null
     fixedMode = false
     observedRevision = revision
@@ -295,9 +298,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         theme.mode === panel.mode && theme.swatches.background === panel.background &&
         theme.swatches.foreground === panel.foreground
       )
-      const selectionChanged = previousThemeId !== null || (matched?.id ?? null) !== activeThemeId
+      const selectionChanged = (matched?.id ?? null) !== activeThemeId
       observedMode = panel.mode
-      previousThemeId = null
       if (!matched) activeThemeId = null
       else if (selectionChanged) await rememberTheme(matched, revision, false)
       return { changed: changed || selectionChanged, revision }
@@ -312,11 +314,24 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     return { ok: false, error: message, snapshot: buildSnapshot() }
   }
 
-  /** Runs inside `enqueue` so concurrent switches always see the latest state. */
+  const conflictMessage = (): string => preferZh()
+    ? '外观设置已更改，已取消排队中的切换。请核对终端自定义颜色后重新选择主题。'
+    : 'Appearance changed. Pending switches cancelled. Review custom terminal colors before choosing a theme again.'
+
+  const enqueueSwitch = (task: () => Promise<ApplyOutcome>): Promise<ApplyOutcome> => {
+    const generation = switchGeneration
+    return enqueue<ApplyOutcome>(async () => {
+      if (generation !== switchGeneration) {
+        return { ok: false, error: conflictMessage(), snapshot: buildSnapshot() }
+      }
+      if (!switchingEnabled) {
+        throw new Error(preferZh() ? '请先在画廊中启用一键切换。' : 'Enable switching in the EyeCare gallery first.')
+      }
+      return task()
+    })
+  }
+
   const applyThemeLocked = async (target: EyeCareThemeMeta, revision?: string): Promise<ApplyOutcome> => {
-    if (!switchingEnabled) {
-      throw new Error(preferZh() ? '请先在画廊中启用一键切换。' : 'Enable switching in the EyeCare gallery first.')
-    }
     if (!canApplyAppearance()) {
       const msg = preferZh()
         ? `当前 Orca 版本或权限不支持一键切换外观，需要 Orca >= ${MIN_ORCA_VERSION} 且授予 appearance:write；你也可以在「设置 → 外观」中手动选择。`
@@ -338,10 +353,9 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       return { ok: true, theme: target, snapshot: buildSnapshot() }
     } catch (error) {
       if (errorCodeOf(error) === 'conflict') {
+        switchGeneration++
         resetObservation(null)
-        return switchFailure(preferZh()
-          ? '外观设置已更改，本次切换已取消。请核对终端自定义颜色后重新选择主题。'
-          : 'Appearance changed. Switch cancelled. Review custom terminal colors before choosing a theme again.')
+        return switchFailure(conflictMessage())
       }
       const rawMessage = errorMessageOf(error)
       const hint =
@@ -357,7 +371,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   }
 
   const applyThemeById = (themeId: string): Promise<ApplyOutcome> =>
-    enqueue(async () => {
+    enqueueSwitch(async () => {
       const target = findThemeById(themeId)
       if (!target) {
         const err = new Error(`Unknown EyeCare theme: ${themeId}`) as Error & { code?: string }
@@ -368,25 +382,23 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     })
 
   const cycleTheme = (scopeOverride?: CycleScope): Promise<ApplyOutcome> =>
-    enqueue(async () => {
+    enqueueSwitch(async () => {
       const { error, revision } = await reconcileExternalAppearance()
       if (error !== undefined) return switchFailure(error)
       const scope = scopeOverride ?? cycleScope
-      const next = pickNextTheme(activeThemeId ?? previousThemeId ?? lastCycleThemeId, scope)
+      const next = pickNextTheme(lastCycleThemeId, scope)
       return applyThemeLocked(next, revision)
     })
 
   const toggleDayNight = (panel?: PanelAppearance): Promise<ApplyOutcome> =>
-    enqueue(async () => {
+    enqueueSwitch(async () => {
       const { error, revision } = await reconcileExternalAppearance(panel)
       if (error !== undefined) return switchFailure(error)
-      const mode =
-        findThemeById(activeThemeId)?.mode ??
-        observedMode ??
-        findThemeById(previousThemeId ?? lastCycleThemeId)?.mode
+      const mode = findThemeById(activeThemeId)?.mode ?? observedMode
       if (!mode) {
-        await syncStatusBar()
-        throw new Error(preferZh() ? '请打开画廊确认当前明暗模式。' : 'Open the gallery to identify the current mode.')
+        return switchFailure(preferZh()
+          ? '无法确认当前明暗模式。请在画廊中点击日夜切换。'
+          : 'Current mode unknown. Use Day/Night in the gallery.')
       }
       const targetId = mode === 'light' ? lastDarkId : lastLightId
       const target = findThemeById(targetId) ?? EYECARE_THEMES[0]!
@@ -403,7 +415,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   await Promise.all([readSettings(), readStorage()])
   let checking = false
   const timer = setInterval(() => {
-    if (checking || !observedRevision || (!activeThemeId && !previousThemeId)) return
+    if (checking || !observedRevision || !activeThemeId) return
     checking = true
     void enqueue(async () => {
       if ((await reconcileExternalAppearance()).changed) {
@@ -454,9 +466,26 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       enqueue(async () => {
         const enabled = input?.enabled
         if (typeof enabled !== 'boolean') throw new Error('Expected a switching preference')
-        await orca.storage.set(STORAGE_KEY_ENABLED, enabled)
-        switchingEnabled = enabled
-        lastError = null
+        const writes = await Promise.allSettled([
+          orca.storage.set(SWITCHING_KEY, enabled),
+          orca.settings.set(SWITCHING_KEY, enabled)
+        ])
+        const failed = writes.find((result) => result.status === 'rejected')
+        switchingEnabled = enabled && !failed
+        if (failed) {
+          if (enabled) {
+            await Promise.allSettled([
+              orca.storage.set(SWITCHING_KEY, false),
+              orca.settings.set(SWITCHING_KEY, false)
+            ])
+          }
+          orca.log(`Could not save switching preference: ${errorMessageOf(failed.reason)}`)
+          lastError = preferZh()
+            ? '开关设置保存失败，当前仅供预览。请检查插件存储后重试。'
+            : 'Could not save the switch. Preview only for now. Check plugin storage and retry.'
+        } else {
+          lastError = null
+        }
         galleryError = null
         await syncStatusBar()
         broadcastState()
@@ -502,22 +531,24 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
 
   const openGallery = async (toggle = false): Promise<string | undefined> => {
-    if (openInFlight) {
-      if (toggle && pendingOpen) pendingOpen.hideOnReady = true
+    if (pendingOpen) {
+      if (toggle) pendingOpen.hideOnReady = !pendingOpen.hideOnReady
       return
     }
-    openInFlight = true
+    // Reopening a closed guest first waits for a visibility probe. Count clicks during that wait.
+    const intent = { hideOnReady: false }
+    pendingOpen = intent
     try {
       let visible = gallery.current || gallery.remainingMountMs > 0 ? await visibleGallery() : null
       if (visible === null) {
         // A timeout does not prove the old page was closed. Reopening it can be a no-op.
-        pendingOpen = { hideOnReady: false }
         await gallery.open(openGalleryPanel)
-        if (!pendingOpen.hideOnReady) return
-        pendingOpen = null
-        toggle = true
+        if (!intent.hideOnReady) return
         visible = await visibleGallery()
         if (visible === null) return
+        toggle = intent.hideOnReady
+      } else {
+        toggle = toggle !== intent.hideOnReady
       }
 
       if (toggle && orca.host.has('commands.run')) {
@@ -550,7 +581,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       return galleryHint()
     } finally {
       pendingOpen = null
-      openInFlight = false
     }
   }
   const runSwitch = async (action: () => Promise<ApplyOutcome>): Promise<string> => {
@@ -573,7 +603,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   if (typeof orca.settings?.onDidChange === 'function') {
     disposables.push(
-      orca.settings.onDidChange(() => {
+      orca.settings.onDidChange((change) => {
+        if (change?.key === SWITCHING_KEY) return
         void enqueue(async () => {
           await readSettings()
           await syncStatusBar()

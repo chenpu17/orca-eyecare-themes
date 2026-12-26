@@ -344,7 +344,24 @@ function panelAppearance(): PanelAppearance | undefined {
   return { mode, background: hex(style.backgroundColor), foreground: hex(style.color) }
 }
 
+let syncPending = false
+let syncing = false
+let themeFrame = 0
+
+function scheduleThemeSync(): void {
+  if (syncing) {
+    syncPending = true
+    return
+  }
+  if (loadStatus !== 'ready' || themeFrame) return
+  themeFrame = requestAnimationFrame(() => {
+    themeFrame = 0
+    void syncFromWorker()
+  })
+}
+
 async function syncFromWorker(): Promise<void> {
+  syncing = true
   if (!state) {
     loadStatus = 'loading'
     loadError = null
@@ -359,8 +376,14 @@ async function syncFromWorker(): Promise<void> {
       loadStatus = 'error'
       loadError = error instanceof Error && error.message ? error.message : t().loadingError
     }
+  } finally {
+    syncing = false
   }
   render()
+  if (syncPending) {
+    syncPending = false
+    scheduleThemeSync()
+  }
 }
 
 async function runAction(action: () => Promise<EyeCareStateSnapshot>): Promise<void> {
@@ -431,12 +454,7 @@ orca.plugin.on('eyecare.state', (next) => {
   render()
 })
 
-let themeFrame = 0
-orca.on('theme', () => {
-  if (loadStatus !== 'ready') return
-  cancelAnimationFrame(themeFrame)
-  themeFrame = requestAnimationFrame(() => void syncFromWorker())
-})
+orca.on('theme', scheduleThemeSync)
 
 // Each desktop page gets a new identity even if Orca reuses the panel session.
 if (orca.shell) {

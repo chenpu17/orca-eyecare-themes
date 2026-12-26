@@ -1,8 +1,15 @@
 {
   "name": "orca-eyecare-themes",
   "private": true,
+  "license": "MIT",
+  "author": "chenpu17",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chenpu17/orca-eyecare-themes.git"
+  },
   "type": "module",
   "scripts": {
+    "check:dev": "node scripts/check.mjs --dev",
     "check:changed": "node scripts/check.mjs"
   }
 }
